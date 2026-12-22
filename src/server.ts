@@ -5,6 +5,7 @@ import type { Booking } from './types.ts';
 import { Buffer } from 'node:buffer';
 
 const PORT = 3000;
+const MAX_BODY_SIZE = 10 * 1024;
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', `http://localhost:${PORT}`);
@@ -23,9 +24,22 @@ const server = http.createServer(async (req, res) => {
   } else if (req.method === 'POST' && url.pathname === '/bookings') {
     const chunks: Buffer[] = [];
     let input: Omit<Booking, 'id'>;
+    let receivedBytes = 0;
 
-    for await (const chunk of req) {
-      chunks.push(chunk);
+    try {
+      for await (const chunk of req) {
+        receivedBytes += chunk.length;
+        if (receivedBytes > MAX_BODY_SIZE) {
+          res.writeHead(413, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'Body too large' }));
+          return;
+        }
+
+        chunks.push(chunk);
+      }
+    } catch (error) {
+      console.error(error);
+      return;
     }
 
     const body = Buffer.concat(chunks).toString();
