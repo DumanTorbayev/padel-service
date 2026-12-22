@@ -18,3 +18,10 @@ export interface PadelClub {
   workingHours: WorkingHours;
   phone: string;
 }
+
+export interface Booking {
+  id: number;
+  clubId: number;
+  playerName: string;
+  startTime: string;
+}
