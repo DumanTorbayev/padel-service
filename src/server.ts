@@ -22,13 +22,21 @@ const server = http.createServer(async (req, res) => {
     res.end(JSON.stringify({ data: clubs }));
   } else if (req.method === 'POST' && url.pathname === '/bookings') {
     const chunks: Buffer[] = [];
+    let input: Omit<Booking, 'id'>;
 
     for await (const chunk of req) {
       chunks.push(chunk);
     }
 
     const body = Buffer.concat(chunks).toString();
-    const input = JSON.parse(body) as Omit<Booking, 'id'>;
+
+    try {
+      input = JSON.parse(body);
+    } catch (error) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Invalid JSON' }));
+      return;
+    }
 
     const booking: Booking = { id: bookings.length + 1, ...input };
     bookings.push(booking);
