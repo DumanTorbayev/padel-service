@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { clubs } from './mock/padelClubs.ts';
 
 const PORT = 3000;
 
@@ -12,6 +13,10 @@ const server = http.createServer((req, res) => {
         status: 'ok',
       }),
     );
+  } else if (req.method === 'GET' && url.pathname === '/clubs') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+
+    res.end(JSON.stringify({ data: clubs }));
   } else {
     res.writeHead(404, { 'Content-Type': 'application/json' });
     res.end(

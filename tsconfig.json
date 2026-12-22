@@ -12,6 +12,7 @@
     "moduleDetection": "force",
     "skipLibCheck": true,
     "noEmit": true,
-    "erasableSyntaxOnly": true
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true
   }
 }
