@@ -152,16 +152,17 @@ components:
         logo:
           type: string
         contacts:
-          $ref: '#/components/schemas/Contacts'
-    Contacts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Contact'
+    Contact:
       type: object
-      required: [phone]
+      required: [type, value]
       properties:
-        phone:
+        type:
           type: string
-        instagram:
-          type: string
-        telegram:
+          enum: [phone, whatsapp, instagram, telegram, email]
+        value:
           type: string
     CourtSchedule:
       type: object

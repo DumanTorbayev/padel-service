@@ -3,20 +3,25 @@ type WorkingHours = {
   close: string;
 };
 
+interface PhoneContact {
+  type: 'phone';
+  value: string;
+}
+
+interface OtherContact {
+  type: 'whatsapp' | 'instagram' | 'email';
+  value: string;
+}
+
+type Contact = PhoneContact | OtherContact;
+
 export interface PadelClub {
   id: number;
   name: string;
-  description?: string;
   city: string;
   address: string;
-  courtsCount: number;
-  courtType: string;
-  pricePerHour: number;
-  rating: number | null;
-  hasCoach: boolean;
-  amenities: string[];
-  workingHours: WorkingHours;
-  phone: string;
+  logo: string | null;
+  contacts: [PhoneContact, ...Contact[]];
 }
 
 export interface Booking {
