@@ -74,6 +74,44 @@ paths:
           description: 'Invalid date'
         '404':
           description: 'Club not found'
+  /bookings:
+    post:
+      summary: Booking slots
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewBooking'
+      responses:
+        '201':
+          description: Slot booked
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Booking'
+        '400':
+          description: 'Invalid booking data'
+        '409':
+          description: 'Slot is already booked'
+  /bookings/{id}:
+    delete:
+      summary: Delete booking
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: 'Booking canceled'
+        '404':
+          description: 'Booking not found'
 components:
   schemas:
     Club: # как interface Clubs в TS
@@ -129,3 +167,33 @@ components:
         status:
           type: string
           enum: [booked, free, tournament, blocked] # только одно из этих значений
+    NewBooking:
+      type: object
+      required: [courtId, playerId, startTime, endTime]
+      properties:
+        courtId:
+          type: integer
+        playerId:
+          type: integer
+        startTime:
+          type: string
+          format: date-time # дата и время с часовым поясом
+        endTime:
+          type: string
+          format: date-time # дата и время с часовым поясом
+    Booking:
+      type: object
+      required: [id, courtId, playerId, startTime, endTime]
+      properties:
+        id:
+          type: integer
+        courtId:
+          type: integer
+        playerId:
+          type: integer
+        startTime:
+          type: string
+          format: date-time # дата и время с часовым поясом
+        endTime:
+          type: string
+          format: date-time # дата и время с часовым поясом
