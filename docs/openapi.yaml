@@ -39,9 +39,12 @@ paths:
                 properties:
                   data:
                     $ref: '#/components/schemas/Club'
-
         '404':
           description: Club not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /clubs/{id}/slots:
     get:
       summary: List of courts
@@ -72,8 +75,16 @@ paths:
                       $ref: '#/components/schemas/CourtSchedule'
         '400':
           description: 'Invalid date'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '404':
           description: 'Club not found'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /bookings:
     post:
       summary: Booking slots
@@ -96,8 +107,16 @@ paths:
                     $ref: '#/components/schemas/Booking'
         '400':
           description: 'Invalid booking data'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '409':
           description: 'Slot is already booked'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /bookings/{id}:
     delete:
       summary: Delete booking
@@ -112,6 +131,10 @@ paths:
           description: 'Booking canceled'
         '404':
           description: 'Booking not found'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 components:
   schemas:
     Club: # как interface Clubs в TS
@@ -197,3 +220,26 @@ components:
         endTime:
           type: string
           format: date-time # дата и время с часовым поясом
+    FieldError:
+      type: object
+      required: [field, code, message]
+      properties:
+        field:
+          type: string
+        code:
+          type: string
+        message:
+          type: string
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [VALIDATION_ERROR, CLUB_NOT_FOUND, BOOKING_NOT_FOUND, SLOT_IS_BOOKED]
+        message:
+          type: string
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
