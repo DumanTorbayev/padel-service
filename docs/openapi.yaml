@@ -1,0 +1,131 @@
+openapi: 3.1.0 # версия формата
+info:
+  title: Padel Service API
+  version: 0.1.0 # версия вашего API
+paths:
+  /clubs:
+    get:
+      summary: List clubs
+      responses:
+        '200':
+          description: List of clubs
+          content:
+            application/json:
+              schema: # форма ответа: { data: Clubs[] }
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Club'
+  /clubs/{id}:
+    get:
+      summary: Get club by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Club found
+          content:
+            application/json:
+              schema: # форма ответа: { data: Club }
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Club'
+
+        '404':
+          description: Club not found
+  /clubs/{id}/slots:
+    get:
+      summary: List of courts
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Courts found
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CourtSchedule'
+        '400':
+          description: 'Invalid date'
+        '404':
+          description: 'Club not found'
+components:
+  schemas:
+    Club: # как interface Clubs в TS
+      type: object
+      required: [id, name, city, address, logo, contacts] # обязательные поля
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        city:
+          type: string
+        address:
+          type: string
+        logo:
+          type: string
+        contacts:
+          $ref: '#/components/schemas/Contacts'
+    Contacts:
+      type: object
+      required: [phone]
+      properties:
+        phone:
+          type: string
+        instagram:
+          type: string
+        telegram:
+          type: string
+    CourtSchedule:
+      type: object
+      required: [id, name, slots]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Slot'
+    Slot:
+      type: object
+      required: [startTime, endTime, status]
+      properties:
+        startTime:
+          type: string
+          format: date-time # дата и время с часовым поясом
+        endTime:
+          type: string
+          format: date-time # дата и время с часовым поясом
+        price:
+          type: number
+        status:
+          type: string
+          enum: [booked, free, tournament, blocked] # только одно из этих значений
