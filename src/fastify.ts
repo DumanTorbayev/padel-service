@@ -6,6 +6,8 @@ import type { ApiError, Booking, BookingWithId, FieldError } from './types.ts';
 import { validateBooking, isOverlapping, isDate, getCourtSlots } from './helpers.ts';
 import type { FastifyError } from 'fastify';
 
+const MAX_LIMIT = 50;
+
 const app = Fastify({
   logger: true,
 });
@@ -34,32 +36,52 @@ app.get('/health', function (request, reply) {
   reply.send({ status: 'ok' });
 });
 
-app.get<{ Querystring: { city?: string; sort?: string; order?: string } }>(
-  '/clubs',
-  async (request, reply) => {
-    // Не передали — берём значение после =
-    const { city, sort = 'id', order = 'asc' } = request.query;
+app.get<{
+  Querystring: { city?: string; sort?: string; order?: string; page?: string; limit?: string };
+}>('/clubs', async (request, reply) => {
+  // Не передали — берём значение после =
+  const { city, sort = 'id', order = 'asc' } = request.query;
 
-    if (sort !== 'id' && sort !== 'name') {
-      const error: ApiError = { code: 'VALIDATION_ERROR', message: 'sort must be id or name' };
-      return reply.code(400).send(error);
-    }
-    if (order !== 'asc' && order !== 'desc') {
-      const error: ApiError = { code: 'VALIDATION_ERROR', message: 'order must be asc or desc' };
-      return reply.code(400).send(error);
-    }
+  // Из адреса всё приходит строками, поэтому Number. Не передали — 1 и 20
+  const page = Number(request.query.page ?? 1);
+  const limit = Number(request.query.limit ?? 20);
 
-    // filter создаёт новый массив, поэтому sort не испортит исходный
-    const result = clubs.filter((club) => city === undefined || club.city === city);
+  if (sort !== 'id' && sort !== 'name') {
+    const error: ApiError = { code: 'VALIDATION_ERROR', message: 'sort must be id or name' };
+    return reply.code(400).send(error);
+  }
 
-    result.sort((a, b) => {
-      const diff = sort === 'name' ? a.name.localeCompare(b.name) : a.id - b.id;
-      return order === 'desc' ? -diff : diff; // поменять знак = развернуть порядок
-    });
+  if (order !== 'asc' && order !== 'desc') {
+    const error: ApiError = { code: 'VALIDATION_ERROR', message: 'order must be asc or desc' };
+    return reply.code(400).send(error);
+  }
 
-    return { data: result };
-  },
-);
+  if (!Number.isInteger(page) || page < 1) {
+    const error: ApiError = { code: 'VALIDATION_ERROR', message: 'page must be 1 or more' };
+    return reply.code(400).send(error);
+  }
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) {
+    const error: ApiError = {
+      code: 'VALIDATION_ERROR',
+      message: `limit must be from 1 to ${MAX_LIMIT}`,
+    };
+    return reply.code(400).send(error);
+  }
+
+  // filter создаёт новый массив, поэтому sort не испортит исходный
+  const result = clubs.filter((club) => city === undefined || club.city === city);
+
+  result.sort((a, b) => {
+    const diff = sort === 'name' ? a.name.localeCompare(b.name) : a.id - b.id;
+    return order === 'desc' ? -diff : diff; // поменять знак = развернуть порядок
+  });
+
+  const offset = (page - 1) * limit; // сколько пропустить
+  const data = result.slice(offset, offset + limit);
+
+  // total считаем до slice, это число всех найденных клубов
+  return { data, meta: { total: result.length, page, limit } };
+});
 
 app.get<{ Params: { id: string } }>('/clubs/:id', async (request, reply) => {
   const { id } = request.params;
