@@ -3,6 +3,10 @@ type WorkingHours = {
   close: string;
 };
 
+type ID = {
+  id: number;
+};
+
 interface PhoneContact {
   type: 'phone';
   value: string;
@@ -15,8 +19,7 @@ interface OtherContact {
 
 type Contact = PhoneContact | OtherContact;
 
-export interface PadelClub {
-  id: number;
+export interface PadelClub extends ID {
   name: string;
   city: string;
   address: string;
@@ -25,12 +28,13 @@ export interface PadelClub {
 }
 
 export interface Booking {
-  id: number;
   courtId: number;
   playerId: number;
   startTime: string;
   endTime: string;
 }
+
+export type BookingWithId = Booking & ID;
 
 export type ErrorCode =
   | 'VALIDATION_ERROR'
