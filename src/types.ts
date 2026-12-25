@@ -13,7 +13,7 @@ interface PhoneContact {
 }
 
 interface OtherContact {
-  type: 'whatsapp' | 'instagram' | 'email';
+  type: 'whatsapp' | 'instagram' | 'telegram' | 'email';
   value: string;
 }
 

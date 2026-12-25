@@ -182,7 +182,7 @@ components:
         address:
           type: string
         logo:
-          type: string
+          type: [string, 'null']
         contacts:
           type: array
           items:
@@ -277,6 +277,9 @@ components:
               SLOT_IS_BOOKED,
               COURT_NOT_FOUND,
               INVALID_SORT_OR_ORDER,
+              BAD_REQUEST,
+              ROUTE_NOT_FOUND,
+              INTERNAL_ERROR,
             ]
         message:
           type: string
