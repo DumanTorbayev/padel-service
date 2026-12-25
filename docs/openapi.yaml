@@ -131,6 +131,12 @@ paths:
   /bookings:
     post:
       summary: Booking slots
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -162,6 +168,12 @@ paths:
                 $ref: '#/components/schemas/Error'
         '409':
           description: 'Slot is already booked'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: 'Idempotency key was already used'
           content:
             application/json:
               schema:
@@ -298,6 +310,7 @@ components:
               BAD_REQUEST,
               ROUTE_NOT_FOUND,
               INTERNAL_ERROR,
+              IDEMPOTENCY_KEY_REUSED,
             ]
         message:
           type: string

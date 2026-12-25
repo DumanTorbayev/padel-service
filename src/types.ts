@@ -47,7 +47,8 @@ export type ErrorCode =
   | 'COURT_NOT_FOUND'
   | 'BAD_REQUEST'
   | 'ROUTE_NOT_FOUND'
-  | 'INTERNAL_ERROR';
+  | 'INTERNAL_ERROR'
+  | 'IDEMPOTENCY_KEY_REUSED';
 
 export interface FieldError {
   field: string;

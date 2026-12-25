@@ -3,7 +3,7 @@ import { clubs } from './mock/padelClubs.ts';
 import { bookings } from './mock/bookings.ts';
 import { courts } from './mock/courts.ts';
 import type { ApiError, Booking, BookingWithId, FieldError } from './types.ts';
-import { validateBooking, isOverlapping, isDate, getCourtSlots } from './helpers.ts';
+import { validateBooking, isOverlapping, isDate, getCourtSlots, savedRequests } from './helpers.ts';
 import type { FastifyError } from 'fastify';
 
 const MAX_LIMIT = 50;
@@ -103,43 +103,67 @@ app.get<{ Params: { id: string } }>('/clubs/:id', async (request, reply) => {
 
 let nextBookingId = 1;
 
-app.post<{ Body: Booking }>('/bookings', async (request, reply) => {
-  const body = request.body;
+app.post<{ Body: Booking; Headers: { 'idempotency-key'?: string } }>(
+  '/bookings',
+  async (request, reply) => {
+    const body = request.body;
+    const key = request.headers['idempotency-key']; // Node пишет заголовки маленькими буквами
 
-  if (!body) {
-    const error: ApiError = { code: 'BAD_REQUEST', message: 'Request body is required' };
-    return reply.code(400).send(error);
-  }
+    if (!body) {
+      const error: ApiError = { code: 'BAD_REQUEST', message: 'Request body is required' };
+      return reply.code(400).send(error);
+    }
 
-  const errors = validateBooking(body);
+    const errors = validateBooking(body);
 
-  if (errors.length > 0) {
-    const error: ApiError = { code: 'VALIDATION_ERROR', message: 'Invalid booking data', errors };
-    return reply.code(400).send(error);
-  }
+    if (errors.length > 0) {
+      const error: ApiError = { code: 'VALIDATION_ERROR', message: 'Invalid booking data', errors };
+      return reply.code(400).send(error);
+    }
 
-  if (!courts.some((court) => court.id === body.courtId)) {
-    const error: ApiError = { code: 'COURT_NOT_FOUND', message: 'Court not found' };
-    return reply.code(404).send(error);
-  }
+    const { courtId, playerId, startTime, endTime } = body;
+    const requestText = JSON.stringify([courtId, playerId, startTime, endTime]);
+    const saved = key ? savedRequests.get(key) : undefined;
 
-  // some вернёт true, если подошла хотя бы одна бронь
-  const isBooked = bookings.some(
-    (booking) => booking.courtId === body.courtId && isOverlapping(body, booking),
-  );
+    // Ключ знакомый, а бронь другая
+    if (saved && saved.request !== requestText) {
+      const error: ApiError = {
+        code: 'IDEMPOTENCY_KEY_REUSED',
+        message: 'This key was already used for another booking',
+      };
+      return reply.code(422).send(error);
+    }
+    // Повтор: отдаём ту же бронь и ничего не создаём
+    if (saved) {
+      return reply.code(201).send({ data: saved.booking });
+    }
 
-  if (isBooked) {
-    const error: ApiError = { code: 'SLOT_IS_BOOKED', message: 'Slot is already booked' };
-    return reply.code(409).send(error);
-  }
+    if (!courts.some((court) => court.id === body.courtId)) {
+      const error: ApiError = { code: 'COURT_NOT_FOUND', message: 'Court not found' };
+      return reply.code(404).send(error);
+    }
 
-  // Берём только нужные поля, а не всё, что прислали
-  const { courtId, playerId, startTime, endTime } = body;
-  const booking: BookingWithId = { id: nextBookingId++, courtId, playerId, startTime, endTime };
+    // some вернёт true, если подошла хотя бы одна бронь
+    const isBooked = bookings.some(
+      (booking) => booking.courtId === body.courtId && isOverlapping(body, booking),
+    );
 
-  bookings.push(booking);
-  return reply.code(201).send({ data: booking });
-});
+    if (isBooked) {
+      const error: ApiError = { code: 'SLOT_IS_BOOKED', message: 'Slot is already booked' };
+      return reply.code(409).send(error);
+    }
+
+    const booking: BookingWithId = { id: nextBookingId++, courtId, playerId, startTime, endTime };
+
+    bookings.push(booking);
+
+    if (key) {
+      savedRequests.set(key, { request: requestText, booking });
+    }
+
+    return reply.code(201).send({ data: booking });
+  },
+);
 
 app.delete<{ Params: { id: string } }>('/bookings/:id', async (request, reply) => {
   const id = Number(request.params.id);

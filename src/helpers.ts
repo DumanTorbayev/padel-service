@@ -94,3 +94,5 @@ export const getCourtSlots = (courtId: number, date: string, bookings: BookingWi
 
   return slots;
 };
+
+export const savedRequests = new Map<string, { request: string; booking: BookingWithId }>();
