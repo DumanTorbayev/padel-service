@@ -3,6 +3,7 @@ import type { FieldError, Booking, Slot, BookingWithId, TimeRange } from './type
 const OPEN_HOUR = 8;
 const CLOSE_HOUR = 23;
 const SLOT_PRICE = 20000;
+const BOOKING_FIELDS = ['courtId', 'playerId', 'startTime', 'endTime'];
 
 // Дата-строка → число миллисекунд, числа удобно сравнивать
 const toMs = (time: string) => new Date(time).getTime();
@@ -54,6 +55,13 @@ export const validateBooking = (body: Booking): FieldError[] => {
       code: 'INVALID_RANGE',
       message: 'endTime must be after startTime',
     });
+  }
+
+  // Object.keys даёт названия всех полей, которые прислал клиент
+  for (const field of Object.keys(body)) {
+    if (!BOOKING_FIELDS.includes(field)) {
+      errors.push({ field, code: 'UNKNOWN_FIELD', message: `${field} is not allowed` });
+    }
   }
 
   return errors;

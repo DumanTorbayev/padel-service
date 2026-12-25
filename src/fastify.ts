@@ -111,8 +111,10 @@ app.post<{ Body: Booking }>('/bookings', async (request, reply) => {
     return reply.code(409).send(error);
   }
 
-  // id стоит после ...body, чтобы клиент не мог подменить его своим
-  const booking: BookingWithId = { ...body, id: nextBookingId++ };
+  // Берём только нужные поля, а не всё, что прислали
+  const { courtId, playerId, startTime, endTime } = body;
+  const booking: BookingWithId = { id: nextBookingId++, courtId, playerId, startTime, endTime };
+
   bookings.push(booking);
   return reply.code(201).send({ data: booking });
 });

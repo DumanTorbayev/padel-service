@@ -225,6 +225,7 @@ components:
           enum: [booked, free, tournament, blocked] # только одно из этих значений
     NewBooking:
       type: object
+      additionalProperties: false
       required: [courtId, playerId, startTime, endTime]
       properties:
         courtId:
