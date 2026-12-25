@@ -44,7 +44,10 @@ export type ErrorCode =
   | 'CLUB_NOT_FOUND'
   | 'BOOKING_NOT_FOUND'
   | 'SLOT_IS_BOOKED'
-  | 'COURT_NOT_FOUND';
+  | 'COURT_NOT_FOUND'
+  | 'BAD_REQUEST'
+  | 'ROUTE_NOT_FOUND'
+  | 'INTERNAL_ERROR';
 
 export interface FieldError {
   field: string;

@@ -4,9 +4,30 @@ import { bookings } from './mock/bookings.ts';
 import { courts } from './mock/courts.ts';
 import type { ApiError, Booking, BookingWithId, FieldError } from './types.ts';
 import { validateBooking, isOverlapping, isDate, getCourtSlots } from './helpers.ts';
+import type { FastifyError } from 'fastify';
 
 const app = Fastify({
   logger: true,
+});
+
+// Сюда попадают все ошибки, которые никто не обработал
+app.setErrorHandler<FastifyError>((error, request, reply) => {
+  const status = error.statusCode ?? 500; // у обычного бага статуса нет, значит 500
+
+  if (status < 500) {
+    const body: ApiError = { code: 'BAD_REQUEST', message: error.message };
+    return reply.code(status).send(body);
+  }
+
+  request.log.error(error); // подробности только в лог
+  const body: ApiError = { code: 'INTERNAL_ERROR', message: 'Internal server error' };
+  return reply.code(500).send(body);
+});
+
+// А сюда — запросы на адреса, которых нет
+app.setNotFoundHandler((request, reply) => {
+  const body: ApiError = { code: 'ROUTE_NOT_FOUND', message: 'Route not found' };
+  return reply.code(404).send(body);
 });
 
 app.get('/health', function (request, reply) {
@@ -39,6 +60,11 @@ let nextBookingId = 1;
 
 app.post<{ Body: Booking }>('/bookings', async (request, reply) => {
   const body = request.body;
+
+  if (!body) {
+    const error: ApiError = { code: 'BAD_REQUEST', message: 'Request body is required' };
+    return reply.code(400).send(error);
+  }
 
   const errors = validateBooking(body);
 
