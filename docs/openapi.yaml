@@ -111,6 +111,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '404':
+          description: Court not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '409':
           description: 'Slot is already booked'
           content:
@@ -237,7 +243,8 @@ components:
       properties:
         code:
           type: string
-          enum: [VALIDATION_ERROR, CLUB_NOT_FOUND, BOOKING_NOT_FOUND, SLOT_IS_BOOKED]
+          enum:
+            [VALIDATION_ERROR, CLUB_NOT_FOUND, BOOKING_NOT_FOUND, SLOT_IS_BOOKED, COURT_NOT_FOUND]
         message:
           type: string
         errors:

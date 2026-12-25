@@ -17,6 +17,11 @@ interface OtherContact {
   value: string;
 }
 
+export interface TimeRange {
+  startTime: string;
+  endTime: string;
+}
+
 type Contact = PhoneContact | OtherContact;
 
 export interface PadelClub extends ID {
@@ -27,11 +32,9 @@ export interface PadelClub extends ID {
   contacts: [PhoneContact, ...Contact[]];
 }
 
-export interface Booking {
+export interface Booking extends TimeRange {
   courtId: number;
   playerId: number;
-  startTime: string;
-  endTime: string;
 }
 
 export type BookingWithId = Booking & ID;
@@ -40,7 +43,8 @@ export type ErrorCode =
   | 'VALIDATION_ERROR'
   | 'CLUB_NOT_FOUND'
   | 'BOOKING_NOT_FOUND'
-  | 'SLOT_IS_BOOKED';
+  | 'SLOT_IS_BOOKED'
+  | 'COURT_NOT_FOUND';
 
 export interface FieldError {
   field: string;
@@ -52,4 +56,15 @@ export interface ApiError {
   code: ErrorCode;
   message: string;
   errors?: FieldError[];
+}
+
+export interface Court {
+  id: number;
+  clubId: number;
+  name: string;
+}
+
+export interface Slot extends TimeRange {
+  status: 'free' | 'booked' | 'tournament' | 'blocked';
+  price?: number;
 }

@@ -1,8 +1,9 @@
 import Fastify from 'fastify';
 import { clubs } from './mock/padelClubs.ts';
 import { bookings } from './mock/bookings.ts';
+import { courts } from './mock/courts.ts';
 import type { ApiError, Booking, BookingWithId, FieldError } from './types.ts';
-import { validateBooking, isOverlapping } from './helpers.ts';
+import { validateBooking, isOverlapping, isDate, getCourtSlots } from './helpers.ts';
 
 const app = Fastify({
   logger: true,
@@ -46,6 +47,11 @@ app.post<{ Body: Booking }>('/bookings', async (request, reply) => {
     return reply.code(400).send(error);
   }
 
+  if (!courts.some((court) => court.id === body.courtId)) {
+    const error: ApiError = { code: 'COURT_NOT_FOUND', message: 'Court not found' };
+    return reply.code(404).send(error);
+  }
+
   // some вернёт true, если подошла хотя бы одна бронь
   const isBooked = bookings.some(
     (booking) => booking.courtId === body.courtId && isOverlapping(body, booking),
@@ -76,6 +82,35 @@ app.delete<{ Params: { id: string } }>('/bookings/:id', async (request, reply) =
   bookings.splice(index, 1); // удалить 1 элемент, начиная с index
   return reply.code(204).send(); // успех, тела нет
 });
+
+// Querystring — тип параметров после ?
+app.get<{ Params: { id: string }; Querystring: { date: string } }>(
+  '/clubs/:id/slots',
+  async (request, reply) => {
+    const clubId = Number(request.params.id);
+    const { date } = request.query;
+
+    if (!isDate(date)) {
+      const error: ApiError = { code: 'VALIDATION_ERROR', message: 'Invalid date' };
+      return reply.code(400).send(error);
+    }
+
+    if (!clubs.some((club) => club.id === clubId)) {
+      const error: ApiError = { code: 'CLUB_NOT_FOUND', message: 'Club not found' };
+      return reply.code(404).send(error);
+    }
+
+    const data = courts
+      .filter((court) => court.clubId === clubId) // только корты этого клуба
+      .map((court) => ({
+        id: court.id,
+        name: court.name,
+        slots: getCourtSlots(court.id, date, bookings),
+      }));
+
+    return { data };
+  },
+);
 
 app.listen({ port: 3001 }, function (err, address) {
   if (err) {

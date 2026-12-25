@@ -1,7 +1,7 @@
 import http from 'node:http';
 import { clubs } from './mock/padelClubs.ts';
 import { bookings } from './mock/bookings.ts';
-import type { Booking } from './types.ts';
+import type { Booking, BookingWithId } from './types.ts';
 import { jsonBodyMiddleware, loggerMiddleware, runMiddlewares } from './middleware.ts';
 import type { IncomingMessage } from 'node:http';
 
@@ -23,9 +23,9 @@ const server = http.createServer((req: IncomingMessage & { body?: unknown }, res
 
       res.end(JSON.stringify({ data: clubs }));
     } else if (req.method === 'POST' && url.pathname === '/bookings') {
-      const input = req.body as Omit<Booking, 'id'>;
+      const input = req.body as Booking;
 
-      const booking: Booking = { id: bookings.length + 1, ...input };
+      const booking: BookingWithId = { id: bookings.length + 1, ...input };
       bookings.push(booking);
 
       res.writeHead(201, { 'Content-Type': 'application/json' });
