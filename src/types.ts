@@ -42,7 +42,14 @@ export type ErrorCode =
   | 'BOOKING_NOT_FOUND'
   | 'SLOT_IS_BOOKED';
 
+export interface FieldError {
+  field: string;
+  code: string;
+  message: string;
+}
+
 export interface ApiError {
   code: ErrorCode;
   message: string;
+  errors?: FieldError[];
 }
