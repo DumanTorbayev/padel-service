@@ -42,6 +42,8 @@ const isOverlapping = (a: Booking, b: Booking) => {
   return !isBefore && !isAfter; // не до и не после, значит пересекаются
 };
 
+let nextBookingId = 1;
+
 app.post<{ Body: Booking }>('/bookings', async (request, reply) => {
   const body = request.body;
 
@@ -56,9 +58,24 @@ app.post<{ Body: Booking }>('/bookings', async (request, reply) => {
   }
 
   // id стоит после ...body, чтобы клиент не мог подменить его своим
-  const booking: BookingWithId = { ...body, id: bookings.length + 1 };
+  const booking: BookingWithId = { ...body, id: nextBookingId++ };
   bookings.push(booking);
   return reply.code(201).send({ data: booking });
+});
+
+app.delete<{ Params: { id: string } }>('/bookings/:id', async (request, reply) => {
+  const id = Number(request.params.id);
+
+  // findIndex возвращает номер элемента в массиве или -1, если не нашёл
+  const index = bookings.findIndex((booking) => booking.id === id);
+
+  if (index === -1) {
+    const error: ApiError = { code: 'BOOKING_NOT_FOUND', message: 'Booking not found' };
+    return reply.code(404).send(error);
+  }
+
+  bookings.splice(index, 1); // удалить 1 элемент, начиная с index
+  return reply.code(204).send(); // успех, тела нет
 });
 
 app.listen({ port: 3001 }, function (err, address) {

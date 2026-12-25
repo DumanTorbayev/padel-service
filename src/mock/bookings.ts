@@ -1,3 +1,3 @@
-import type { Booking } from '../types.ts';
+import type { BookingWithId } from '../types.ts';
 
-export const bookings: Booking[] = [];
+export const bookings: BookingWithId[] = [];
