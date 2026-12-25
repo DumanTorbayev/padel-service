@@ -6,6 +6,26 @@ paths:
   /clubs:
     get:
       summary: List clubs
+      parameters:
+        - name: city
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [id, name]
+            default: id
+        - name: order
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
       responses:
         '200':
           description: List of clubs
@@ -19,6 +39,12 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/Club'
+        '400':
+          description: Invalid sort or order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /clubs/{id}:
     get:
       summary: Get club by id
@@ -244,7 +270,14 @@ components:
         code:
           type: string
           enum:
-            [VALIDATION_ERROR, CLUB_NOT_FOUND, BOOKING_NOT_FOUND, SLOT_IS_BOOKED, COURT_NOT_FOUND]
+            [
+              VALIDATION_ERROR,
+              CLUB_NOT_FOUND,
+              BOOKING_NOT_FOUND,
+              SLOT_IS_BOOKED,
+              COURT_NOT_FOUND,
+              INVALID_SORT_OR_ORDER,
+            ]
         message:
           type: string
         errors:
