@@ -26,7 +26,19 @@ export interface PadelClub {
 
 export interface Booking {
   id: number;
-  clubId: number;
-  playerName: string;
+  courtId: number;
+  playerId: number;
   startTime: string;
+  endTime: string;
+}
+
+export type ErrorCode =
+  | 'VALIDATION_ERROR'
+  | 'CLUB_NOT_FOUND'
+  | 'BOOKING_NOT_FOUND'
+  | 'SLOT_IS_BOOKED';
+
+export interface ApiError {
+  code: ErrorCode;
+  message: string;
 }
