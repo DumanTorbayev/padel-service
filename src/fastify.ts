@@ -64,7 +64,7 @@ app.get<{
     return reply.code(400).send(error);
   }
 
-  if (!Number.isInteger(page) || page < 1) {
+  if (!Number.isSafeInteger(page) || page < 1) {
     const error: ApiError = { code: 'VALIDATION_ERROR', message: 'page must be 1 or more' };
     return reply.code(400).send(error);
   }
@@ -76,19 +76,27 @@ app.get<{
     return reply.code(400).send(error);
   }
 
-  // filter создаёт новый массив, поэтому sort не испортит исходный
-  const result = clubs.filter((club) => city === undefined || club.city === city);
-
-  result.sort((a, b) => {
-    const diff = sort === 'name' ? a.name.localeCompare(b.name) : a.id - b.id;
-    return order === 'desc' ? -diff : diff; // поменять знак = развернуть порядок
-  });
-
+  const direction = order === 'desc' ? 'DESC' : 'ASC';
   const offset = (page - 1) * limit; // сколько пропустить
-  const data = result.slice(offset, offset + limit);
 
-  // total считаем до slice, это число всех найденных клубов
-  return { data, meta: { total: result.length, page, limit } };
+  // sort можно вставить в текст: выше проверено, что это только id или name
+  const clubsResult = await pool.query<PadelClub>(
+    `SELECT id, name, city, address, logo, contacts
+     FROM clubs
+     WHERE $1::text IS NULL OR city = $1
+     ORDER BY ${sort} ${direction}, id
+     LIMIT $2 OFFSET $3`,
+    [city, limit, offset],
+  );
+
+  // Сколько всего клубов подошло, без учёта страниц
+  const countResult = await pool.query<{ total: number }>(
+    'SELECT count(*)::integer AS total FROM clubs WHERE $1::text IS NULL OR city = $1',
+    [city],
+  );
+  const total = countResult.rows[0]?.total ?? 0;
+
+  return { data: clubsResult.rows, meta: { total, page, limit } };
 });
 
 app.get<{ Params: { id: string } }>('/clubs/:id', async (request, reply) => {
