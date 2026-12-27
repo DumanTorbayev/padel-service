@@ -2,8 +2,16 @@ import Fastify from 'fastify';
 import { clubs } from './mock/padelClubs.ts';
 import { bookings } from './mock/bookings.ts';
 import { courts } from './mock/courts.ts';
-import type { ApiError, Booking, BookingWithId, FieldError } from './types.ts';
-import { validateBooking, isOverlapping, isDate, getCourtSlots, savedRequests } from './helpers.ts';
+import type { ApiError, Booking, BookingWithId, PadelClub } from './types.ts';
+import {
+  validateBooking,
+  isOverlapping,
+  isDate,
+  getCourtSlots,
+  isId,
+  savedRequests,
+} from './helpers.ts';
+import { pool } from './db.ts';
 import type { FastifyError } from 'fastify';
 
 const MAX_LIMIT = 50;
@@ -84,21 +92,26 @@ app.get<{
 });
 
 app.get<{ Params: { id: string } }>('/clubs/:id', async (request, reply) => {
-  const { id } = request.params;
+  const id = Number(request.params.id);
+  const notFound: ApiError = { code: 'CLUB_NOT_FOUND', message: 'Club not found' };
 
-  const currentClub = clubs.find((item) => item.id === +id);
-
-  if (!currentClub) {
-    const error: ApiError = {
-      code: 'CLUB_NOT_FOUND',
-      message: 'Club not found',
-    };
-    reply.code(404).send(error);
-
-    return;
+  // /clubs/abc: такого клуба точно нет, базу не спрашиваем
+  if (!isId(id)) {
+    return reply.code(404).send(notFound);
   }
 
-  reply.code(200).send({ data: currentClub });
+  // $1 это место для значения, само значение лежит в массиве
+  const result = await pool.query<PadelClub>(
+    'SELECT id, name, city, address, logo, contacts FROM clubs WHERE id = $1',
+    [id],
+  );
+  const club = result.rows[0]; // rows это массив найденных строк
+
+  if (!club) {
+    return reply.code(404).send(notFound);
+  }
+
+  return { data: club };
 });
 
 let nextBookingId = 1;

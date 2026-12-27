@@ -1,9 +1,5 @@
+import { OPEN_HOUR, CLOSE_HOUR, BOOKING_FIELDS, SLOT_PRICE, MAX_ID } from './constant.ts';
 import type { FieldError, Booking, Slot, BookingWithId, TimeRange } from './types.ts';
-
-const OPEN_HOUR = 8;
-const CLOSE_HOUR = 23;
-const SLOT_PRICE = 20000;
-const BOOKING_FIELDS = ['courtId', 'playerId', 'startTime', 'endTime'];
 
 // Дата-строка → число миллисекунд, числа удобно сравнивать
 const toMs = (time: string) => new Date(time).getTime();
@@ -96,3 +92,6 @@ export const getCourtSlots = (courtId: number, date: string, bookings: BookingWi
 };
 
 export const savedRequests = new Map<string, { request: string; booking: BookingWithId }>();
+
+// Самое большое число, которое помещается в колонку integer
+export const isId = (id: number) => Number.isInteger(id) && id > 0 && id <= MAX_ID;
