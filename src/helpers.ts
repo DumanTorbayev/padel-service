@@ -1,5 +1,5 @@
-import { OPEN_HOUR, CLOSE_HOUR, BOOKING_FIELDS, SLOT_PRICE, MAX_ID } from './constant.ts';
-import type { FieldError, Booking, Slot, BookingWithId, TimeRange } from './types.ts';
+import { BOOKING_FIELDS, CLOSE_HOUR, MAX_ID, OPEN_HOUR, SLOT_PRICE } from './constant.ts';
+import type { Booking, BookingWithId, FieldError, Slot, TimeRange } from './types.ts';
 
 // Дата-строка → число миллисекунд, числа удобно сравнивать
 const toMs = (time: string) => new Date(time).getTime();

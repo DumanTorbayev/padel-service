@@ -1,9 +1,9 @@
-import http from 'node:http';
-import { clubs } from './mock/padelClubs.ts';
-import { bookings } from './mock/bookings.ts';
-import type { Booking, BookingWithId } from './types.ts';
-import { jsonBodyMiddleware, loggerMiddleware, runMiddlewares } from './middleware.ts';
 import type { IncomingMessage } from 'node:http';
+import http from 'node:http';
+import { jsonBodyMiddleware, loggerMiddleware, runMiddlewares } from './middleware.ts';
+import { bookings } from './mock/bookings.ts';
+import { clubs } from './mock/padelClubs.ts';
+import type { Booking, BookingWithId } from './types.ts';
 
 const PORT = 3000;
 

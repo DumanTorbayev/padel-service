@@ -1,8 +1,3 @@
-type WorkingHours = {
-  open: string;
-  close: string;
-};
-
 type ID = {
   id: number;
 };

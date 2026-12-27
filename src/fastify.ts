@@ -1,18 +1,18 @@
+import type { FastifyError } from 'fastify';
 import Fastify from 'fastify';
-import { clubs } from './mock/padelClubs.ts';
+import { pool } from './db.ts';
+import {
+  getCourtSlots,
+  isDate,
+  isId,
+  isOverlapping,
+  savedRequests,
+  validateBooking,
+} from './helpers.ts';
 import { bookings } from './mock/bookings.ts';
 import { courts } from './mock/courts.ts';
+import { clubs } from './mock/padelClubs.ts';
 import type { ApiError, Booking, BookingWithId, PadelClub } from './types.ts';
-import {
-  validateBooking,
-  isOverlapping,
-  isDate,
-  getCourtSlots,
-  isId,
-  savedRequests,
-} from './helpers.ts';
-import { pool } from './db.ts';
-import type { FastifyError } from 'fastify';
 
 const MAX_LIMIT = 50;
 
@@ -35,12 +35,12 @@ app.setErrorHandler<FastifyError>((error, request, reply) => {
 });
 
 // А сюда — запросы на адреса, которых нет
-app.setNotFoundHandler((request, reply) => {
+app.setNotFoundHandler((_request, reply) => {
   const body: ApiError = { code: 'ROUTE_NOT_FOUND', message: 'Route not found' };
   return reply.code(404).send(body);
 });
 
-app.get('/health', function (request, reply) {
+app.get('/health', (_request, reply) => {
   reply.send({ status: 'ok' });
 });
 
@@ -222,7 +222,7 @@ app.get<{ Params: { id: string }; Querystring: { date: string } }>(
   },
 );
 
-app.listen({ port: 3001 }, function (err, address) {
+app.listen({ port: 3001 }, (err, _address) => {
   if (err) {
     app.log.error(err);
     process.exit(1);
