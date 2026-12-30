@@ -18,17 +18,12 @@ INSERT INTO courts (club_id, name) VALUES
   (1, 'Корт 2'),
   (2, 'Корт 1');
 
-INSERT INTO players (name) VALUES
-  ('Игрок 1'),
-  ('Игрок 2'),
-  ('Игрок 3');
+INSERT INTO players (name, balance) VALUES
+  ('Игрок 1', 50000),
+  ('Игрок 2', 50000),
+  ('Игрок 3', 50000);
 
 INSERT INTO bookings (court_id, player_id, start_time, end_time) VALUES
   (1, 1, '2026-12-28T19:00:00+05:00', '2026-12-28T20:00:00+05:00'),
   (2, 2, '2026-12-28T17:00:00+05:00', '2026-12-28T18:00:00+05:00'),
   (3, 3, '2026-12-28T19:00:00+05:00', '2026-12-28T20:30:00+05:00');
-
-INSERT INTO players (name) VALUES
-  ('Игрок 1'),
-  ('Игрок 2'),
-  ('Игрок 3');
