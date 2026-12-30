@@ -8,11 +8,12 @@ import {
   isOverlapping,
   savedRequests,
   validateBooking,
+  toBooking,
 } from './helpers.ts';
 import { bookings } from './mock/bookings.ts';
 import { courts } from './mock/courts.ts';
 import { clubs } from './mock/padelClubs.ts';
-import type { ApiError, Booking, BookingWithId, PadelClub } from './types.ts';
+import type { ApiError, Booking, BookingWithId, PadelClub, BookingRow } from './types.ts';
 
 const MAX_LIMIT = 50;
 
@@ -213,18 +214,45 @@ app.get<{ Params: { id: string }; Querystring: { date: string } }>(
       return reply.code(400).send(error);
     }
 
-    if (!clubs.some((club) => club.id === clubId)) {
-      const error: ApiError = { code: 'CLUB_NOT_FOUND', message: 'Club not found' };
-      return reply.code(404).send(error);
+    const notFound: ApiError = { code: 'CLUB_NOT_FOUND', message: 'Club not found' };
+
+    if (!isId(clubId)) {
+      return reply.code(404).send(notFound);
     }
 
-    const data = courts
-      .filter((court) => court.clubId === clubId) // только корты этого клуба
-      .map((court) => ({
-        id: court.id,
-        name: court.name,
-        slots: getCourtSlots(court.id, date, bookings),
-      }));
+    const clubResult = await pool.query('SELECT 1 FROM clubs WHERE id = $1', [clubId]);
+
+    if (clubResult.rows.length === 0) {
+      return reply.code(404).send(notFound);
+    }
+
+    const courtsResult = await pool.query<{ id: number; name: string }>(
+      'SELECT id, name FROM courts WHERE club_id = $1 ORDER BY id',
+      [clubId],
+    );
+
+    // Все брони клуба за день одним запросом
+    const dayStart = new Date(`${date}T00:00:00+05:00`);
+    const bookingsResult = await pool.query<BookingRow>(
+      `SELECT bookings.id,
+              bookings.court_id AS "courtId",
+              bookings.player_id AS "playerId",
+              bookings.start_time AS "startTime",
+              bookings.end_time AS "endTime"
+       FROM bookings
+       JOIN courts ON courts.id = bookings.court_id
+       WHERE courts.club_id = $1
+         AND bookings.start_time < $2::timestamptz + interval '1 day'
+         AND bookings.end_time > $2::timestamptz`,
+      [clubId, dayStart],
+    );
+    const dayBookings = bookingsResult.rows.map(toBooking);
+
+    const data = courtsResult.rows.map((court) => ({
+      id: court.id,
+      name: court.name,
+      slots: getCourtSlots(court.id, date, dayBookings),
+    }));
 
     return { data };
   },

@@ -1,3 +1,6 @@
+-- Нужно, чтобы сравнивать court_id внутри EXCLUDE
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+
 CREATE TABLE clubs (
   id       integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY, -- номер выдаёт база
   name     text NOT NULL,
@@ -24,5 +27,9 @@ CREATE TABLE bookings (
   player_id  integer NOT NULL REFERENCES players (id),
   start_time timestamptz NOT NULL, -- момент времени, учитывает часовой пояс
   end_time   timestamptz NOT NULL,
-  CHECK (end_time > start_time)    -- конец всегда позже начала
+  CHECK (end_time > start_time),   -- конец всегда позже начала
+  CONSTRAINT bookings_no_overlap EXCLUDE USING gist (
+    court_id WITH =,                         -- тот же корт
+    tstzrange(start_time, end_time) WITH &&  -- и время пересекается
+  )
 );

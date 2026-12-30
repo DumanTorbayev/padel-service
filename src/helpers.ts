@@ -1,5 +1,5 @@
 import { BOOKING_FIELDS, CLOSE_HOUR, MAX_ID, OPEN_HOUR, SLOT_PRICE } from './constant.ts';
-import type { Booking, BookingWithId, FieldError, Slot, TimeRange } from './types.ts';
+import type { Booking, BookingWithId, FieldError, Slot, TimeRange, BookingRow } from './types.ts';
 
 // Дата-строка → число миллисекунд, числа удобно сравнивать
 const toMs = (time: string) => new Date(time).getTime();
@@ -95,3 +95,10 @@ export const savedRequests = new Map<string, { request: string; booking: Booking
 
 // Самое большое число, которое помещается в колонку integer
 export const isId = (id: number) => Number.isInteger(id) && id > 0 && id <= MAX_ID;
+
+// Бронь из базы → бронь из контракта API
+export const toBooking = (row: BookingRow): BookingWithId => ({
+  ...row,
+  startTime: row.startTime.toISOString(),
+  endTime: row.endTime.toISOString(),
+});

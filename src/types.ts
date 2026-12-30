@@ -34,6 +34,14 @@ export interface Booking extends TimeRange {
 
 export type BookingWithId = Booking & ID;
 
+// Так бронь приходит из базы: время здесь Date, а не строка
+export interface BookingRow extends ID {
+  courtId: number;
+  playerId: number;
+  startTime: Date;
+  endTime: Date;
+}
+
 export type ErrorCode =
   | 'VALIDATION_ERROR'
   | 'CLUB_NOT_FOUND'
