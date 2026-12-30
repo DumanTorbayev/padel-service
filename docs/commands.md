@@ -17,3 +17,8 @@
 - `kill <PID>` — ask a process to terminate (SIGTERM)
 - `pgrep -l <name>` — find processes by name (PID + name), without the grep noise
 - `lsof -i :<port>` — show which process holds a port (fix for EADDRINUSE / Address already in use)
+- `docker compose exec db psql -U <user> -d <db>` — open the SQL terminal inside the `db` container (`\q` to exit)
+- `docker compose exec -T db psql -U <user> -d <db> < file.sql` — run all SQL from a file (`-T` turns off interactive mode)
+- `\dt`, `\d <table>` — in psql: list tables, show columns and indexes of a table
+- `EXPLAIN ANALYZE <query>` — in psql: run a query and show how the database searched and how long it took
+- `seq 10 | xargs -P 10 -I{} <cmd>` — run a command 10 times in parallel (used to test race conditions)
