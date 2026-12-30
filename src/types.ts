@@ -13,8 +13,8 @@ interface OtherContact {
 }
 
 export interface TimeRange {
-  startTime: string;
-  endTime: string;
+  startTime: string | Date;
+  endTime: string | Date;
 }
 
 type Contact = PhoneContact | OtherContact;
@@ -27,15 +27,17 @@ export interface PadelClub extends ID {
   contacts: [PhoneContact, ...Contact[]];
 }
 
-export interface Booking extends TimeRange {
+// Что прислал клиент
+export interface NewBooking {
   courtId: number;
   playerId: number;
+  startTime: string;
+  endTime: string;
 }
 
-export type BookingWithId = Booking & ID;
-
-// Так бронь приходит из базы: время здесь Date, а не строка
-export interface BookingRow extends ID {
+// Бронь в базе и в ответе API
+export interface Booking {
+  id: number;
   courtId: number;
   playerId: number;
   startTime: Date;
@@ -67,15 +69,7 @@ export interface ApiError {
   errors?: FieldError[];
 }
 
-export interface Court {
-  id: number;
-  clubId: number;
-  name: string;
-}
-
 export interface Slot extends TimeRange {
   status: 'free' | 'booked' | 'tournament' | 'blocked';
   price?: number;
 }
-
-export type PaidBooking = BookingWithId & { price: number };

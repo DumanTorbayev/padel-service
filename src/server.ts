@@ -8,11 +8,10 @@ import {
   isDate,
   isId,
   isSameBooking,
-  toBooking,
   toBookingError,
   validateBooking,
 } from './helpers.ts';
-import type { ApiError, Booking, BookingRow, PadelClub } from './types.ts';
+import type { ApiError, Booking, NewBooking, PadelClub } from './types.ts';
 
 const MAX_LIMIT = 50;
 
@@ -80,7 +79,7 @@ app.get<{
   const offset = (page - 1) * limit; // сколько пропустить
 
   // sort можно вставить в текст: выше проверено, что это только id или name
-  const clubsResult = await pool.query<PadelClub>(
+  const { rows: clubs } = await pool.query<PadelClub>(
     `SELECT id, name, city, address, logo, contacts
      FROM clubs
      WHERE $1::text IS NULL OR city = $1
@@ -96,7 +95,7 @@ app.get<{
   );
   const total = countResult.rows[0]?.total ?? 0;
 
-  return { data: clubsResult.rows, meta: { total, page, limit } };
+  return { data: clubs, meta: { total, page, limit } };
 });
 
 app.get<{ Params: { id: string } }>('/clubs/:id', async (request, reply) => {
@@ -113,7 +112,7 @@ app.get<{ Params: { id: string } }>('/clubs/:id', async (request, reply) => {
     'SELECT id, name, city, address, logo, contacts FROM clubs WHERE id = $1',
     [id],
   );
-  const club = result.rows[0]; // rows это массив найденных строк
+  const [club] = result.rows; // первая из найденных строк
 
   if (!club) {
     return reply.code(404).send(notFound);
@@ -122,7 +121,7 @@ app.get<{ Params: { id: string } }>('/clubs/:id', async (request, reply) => {
   return { data: club };
 });
 
-app.post<{ Body: Booking; Headers: { 'idempotency-key'?: string } }>(
+app.post<{ Body: NewBooking; Headers: { 'idempotency-key'?: string } }>(
   '/bookings',
   async (request, reply) => {
     const body = request.body;
@@ -150,25 +149,25 @@ app.post<{ Body: Booking; Headers: { 'idempotency-key'?: string } }>(
 
     try {
       // Слот занят или ключ уже есть: база ничего не добавит и вернёт 0 строк
-      const inserted = await pool.query<BookingRow>(
+      const inserted = await pool.query<Booking>(
         `INSERT INTO bookings (court_id, player_id, start_time, end_time, idempotency_key, price)
          VALUES ($1, $2, $3, $4, $5, $6)
          ON CONFLICT DO NOTHING
          RETURNING ${BOOKING_COLUMNS}`,
         [courtId, playerId, new Date(startTime), new Date(endTime), key, getBookingPrice(body)],
       );
-      const [booking] = inserted.rows.map(toBooking);
+      const [booking] = inserted.rows;
 
       if (booking) {
         return reply.code(201).send({ data: booking });
       }
 
       // Не добавили. Может, это повтор? Ищем бронь с таким ключом
-      const found = await pool.query<BookingRow>(
+      const found = await pool.query<Booking>(
         `SELECT ${BOOKING_COLUMNS} FROM bookings WHERE idempotency_key = $1`,
         [key],
       );
-      const [saved] = found.rows.map(toBooking);
+      const [saved] = found.rows;
 
       // Брони с таким ключом нет, значит слот занял кто-то другой
       if (!saved) {
@@ -206,10 +205,10 @@ app.delete<{ Params: { id: string } }>('/bookings/:id', async (request, reply) =
     return reply.code(404).send(notFound);
   }
 
-  const result = await pool.query('DELETE FROM bookings WHERE id = $1', [id]);
+  const { rowCount } = await pool.query('DELETE FROM bookings WHERE id = $1', [id]);
 
   // rowCount: сколько строк удалила база
-  if (result.rowCount === 0) {
+  if (rowCount === 0) {
     return reply.code(404).send(notFound);
   }
 
@@ -240,14 +239,14 @@ app.get<{ Params: { id: string }; Querystring: { date: string } }>(
       return reply.code(404).send(notFound);
     }
 
-    const courtsResult = await pool.query<{ id: number; name: string }>(
+    const { rows: courts } = await pool.query<{ id: number; name: string }>(
       'SELECT id, name FROM courts WHERE club_id = $1 ORDER BY id',
       [clubId],
     );
 
     // Все брони клуба за день одним запросом
     const dayStart = new Date(`${date}T00:00:00+05:00`);
-    const bookingsResult = await pool.query<BookingRow>(
+    const { rows: bookings } = await pool.query<Booking>(
       `SELECT bookings.id,
               bookings.court_id AS "courtId",
               bookings.player_id AS "playerId",
@@ -261,12 +260,11 @@ app.get<{ Params: { id: string }; Querystring: { date: string } }>(
          AND bookings.end_time > $2::timestamptz`,
       [clubId, dayStart],
     );
-    const dayBookings = bookingsResult.rows.map(toBooking);
 
-    const data = courtsResult.rows.map((court) => ({
-      id: court.id,
-      name: court.name,
-      slots: getCourtSlots(court.id, date, dayBookings),
+    const data = courts.map(({ id, name }) => ({
+      id,
+      name,
+      slots: getCourtSlots(id, date, bookings),
     }));
 
     return { data };

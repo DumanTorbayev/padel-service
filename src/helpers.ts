@@ -1,18 +1,9 @@
 import { DatabaseError } from 'pg';
 import { BOOKING_FIELDS, CLOSE_HOUR, MAX_ID, OPEN_HOUR, SLOT_PRICE } from './constant.ts';
-import type {
-  ApiError,
-  Booking,
-  BookingRow,
-  BookingWithId,
-  FieldError,
-  PaidBooking,
-  Slot,
-  TimeRange,
-} from './types.ts';
+import type { ApiError, Booking, FieldError, NewBooking, Slot, TimeRange } from './types.ts';
 
-// Дата-строка → число миллисекунд, числа удобно сравнивать
-const toMs = (time: string) => new Date(time).getTime();
+// Дата → число миллисекунд, числа удобно сравнивать
+const toMs = (time: string | Date) => new Date(time).getTime();
 
 // Это строка, и из неё получается настоящая дата. new Date('завтра') даёт NaN
 const isDateTime = (time: unknown) => typeof time === 'string' && !Number.isNaN(toMs(time));
@@ -28,7 +19,7 @@ const toDateTime = (date: string, hour: number) =>
   `${date}T${String(hour).padStart(2, '0')}:00:00+05:00`;
 
 // Собирает все ошибки сразу, чтобы фронт подсветил все поля за один раз
-export const validateBooking = (body: Booking): FieldError[] => {
+export const validateBooking = (body: NewBooking): FieldError[] => {
   const errors: FieldError[] = [];
 
   if (!isId(body.courtId)) {
@@ -82,7 +73,7 @@ export const isDate = (date: unknown) =>
   typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(toMs(date));
 
 // Все клетки одного корта за день
-export const getCourtSlots = (courtId: number, date: string, bookings: BookingWithId[]): Slot[] => {
+export const getCourtSlots = (courtId: number, date: string, bookings: Booking[]): Slot[] => {
   const slots: Slot[] = [];
 
   for (let hour = OPEN_HOUR; hour < CLOSE_HOUR; hour++) {
@@ -104,13 +95,6 @@ export const getCourtSlots = (courtId: number, date: string, bookings: BookingWi
 // Самое большое число, которое помещается в колонку integer
 export const isId = (id: number) => Number.isInteger(id) && id > 0 && id <= MAX_ID;
 
-// Бронь из базы → бронь из контракта API
-export const toBooking = (row: BookingRow): PaidBooking => ({
-  ...row,
-  startTime: row.startTime.toISOString(),
-  endTime: row.endTime.toISOString(),
-});
-
 // Ошибка базы → ответ клиенту. undefined: такую ошибку мы не ждали
 export const toBookingError = (error: unknown): { status: number; body: ApiError } | undefined => {
   if (!(error instanceof DatabaseError)) {
@@ -129,7 +113,7 @@ export const toBookingError = (error: unknown): { status: number; body: ApiError
 };
 
 // Повтор того же запроса: корт, игрок и время совпадают
-export const isSameBooking = (a: Booking, b: Booking) => {
+export const isSameBooking = (a: Booking, b: NewBooking) => {
   return (
     a.courtId === b.courtId &&
     a.playerId === b.playerId &&
