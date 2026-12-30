@@ -51,7 +51,8 @@ export type ErrorCode =
   | 'BAD_REQUEST'
   | 'ROUTE_NOT_FOUND'
   | 'INTERNAL_ERROR'
-  | 'IDEMPOTENCY_KEY_REUSED';
+  | 'IDEMPOTENCY_KEY_REUSED'
+  | 'PLAYER_NOT_FOUND';
 
 export interface FieldError {
   field: string;

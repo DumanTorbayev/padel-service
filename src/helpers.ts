@@ -1,5 +1,14 @@
+import { DatabaseError } from 'pg';
 import { BOOKING_FIELDS, CLOSE_HOUR, MAX_ID, OPEN_HOUR, SLOT_PRICE } from './constant.ts';
-import type { Booking, BookingWithId, FieldError, Slot, TimeRange, BookingRow } from './types.ts';
+import type {
+  ApiError,
+  Booking,
+  BookingRow,
+  BookingWithId,
+  FieldError,
+  Slot,
+  TimeRange,
+} from './types.ts';
 
 // Дата-строка → число миллисекунд, числа удобно сравнивать
 const toMs = (time: string) => new Date(time).getTime();
@@ -7,24 +16,28 @@ const toMs = (time: string) => new Date(time).getTime();
 // Это строка, и из неё получается настоящая дата. new Date('завтра') даёт NaN
 const isDateTime = (time: unknown) => typeof time === 'string' && !Number.isNaN(toMs(time));
 
-export const isOverlapping = (a: TimeRange, b: TimeRange) => {
+const isOverlapping = (a: TimeRange, b: TimeRange) => {
   const isBefore = toMs(a.endTime) <= toMs(b.startTime); // a целиком до b
   const isAfter = toMs(a.startTime) >= toMs(b.endTime); // a целиком после b
   return !isBefore && !isAfter; // не до и не после, значит пересекаются
 };
 
+// ('2026-12-25', 8) → '2026-12-25T08:00:00+05:00'
+const toDateTime = (date: string, hour: number) =>
+  `${date}T${String(hour).padStart(2, '0')}:00:00+05:00`;
+
 // Собирает все ошибки сразу, чтобы фронт подсветил все поля за один раз
 export const validateBooking = (body: Booking): FieldError[] => {
   const errors: FieldError[] = [];
 
-  if (!Number.isInteger(body.courtId)) {
+  if (!isId(body.courtId)) {
     errors.push({
       field: 'courtId',
       code: 'INVALID_FORMAT',
       message: 'courtId must be an integer',
     });
   }
-  if (!Number.isInteger(body.playerId)) {
+  if (!isId(body.playerId)) {
     errors.push({
       field: 'playerId',
       code: 'INVALID_FORMAT',
@@ -63,10 +76,6 @@ export const validateBooking = (body: Booking): FieldError[] => {
   return errors;
 };
 
-// ('2026-12-25', 8) → '2026-12-25T08:00:00+05:00'
-const toDateTime = (date: string, hour: number) =>
-  `${date}T${String(hour).padStart(2, '0')}:00:00+05:00`;
-
 // Формат 2026-12-25, и это похоже на настоящую дату
 export const isDate = (date: unknown) =>
   typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(toMs(date));
@@ -102,3 +111,22 @@ export const toBooking = (row: BookingRow): BookingWithId => ({
   startTime: row.startTime.toISOString(),
   endTime: row.endTime.toISOString(),
 });
+
+// Ошибка базы → ответ клиенту. undefined: такую ошибку мы не ждали
+export const toBookingError = (error: unknown): { status: number; body: ApiError } | undefined => {
+  if (!(error instanceof DatabaseError)) {
+    return undefined;
+  }
+
+  // constraint: имя ограничения, которое нарушено
+  switch (error.constraint) {
+    case 'bookings_no_overlap':
+      return { status: 409, body: { code: 'SLOT_IS_BOOKED', message: 'Slot is already booked' } };
+    case 'bookings_court_id_fkey':
+      return { status: 404, body: { code: 'COURT_NOT_FOUND', message: 'Court not found' } };
+    case 'bookings_player_id_fkey':
+      return { status: 404, body: { code: 'PLAYER_NOT_FOUND', message: 'Player not found' } };
+    default:
+      return undefined;
+  }
+};
