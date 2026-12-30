@@ -3,6 +3,7 @@ import Fastify from 'fastify';
 import { BOOKING_COLUMNS, MAX_KEY_LENGTH } from './constant.ts';
 import { pool } from './db.ts';
 import {
+  getBookingPrice,
   getCourtSlots,
   isDate,
   isId,
@@ -150,11 +151,11 @@ app.post<{ Body: Booking; Headers: { 'idempotency-key'?: string } }>(
     try {
       // Слот занят или ключ уже есть: база ничего не добавит и вернёт 0 строк
       const inserted = await pool.query<BookingRow>(
-        `INSERT INTO bookings (court_id, player_id, start_time, end_time, idempotency_key)
-         VALUES ($1, $2, $3, $4, $5)
+        `INSERT INTO bookings (court_id, player_id, start_time, end_time, idempotency_key, price)
+         VALUES ($1, $2, $3, $4, $5, $6)
          ON CONFLICT DO NOTHING
          RETURNING ${BOOKING_COLUMNS}`,
-        [courtId, playerId, new Date(startTime), new Date(endTime), key],
+        [courtId, playerId, new Date(startTime), new Date(endTime), key, getBookingPrice(body)],
       );
       const [booking] = inserted.rows.map(toBooking);
 
@@ -251,7 +252,8 @@ app.get<{ Params: { id: string }; Querystring: { date: string } }>(
               bookings.court_id AS "courtId",
               bookings.player_id AS "playerId",
               bookings.start_time AS "startTime",
-              bookings.end_time AS "endTime"
+              bookings.end_time AS "endTime",
+              bookings.price
        FROM bookings
        JOIN courts ON courts.id = bookings.court_id
        WHERE courts.club_id = $1

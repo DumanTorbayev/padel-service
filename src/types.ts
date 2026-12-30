@@ -40,6 +40,7 @@ export interface BookingRow extends ID {
   playerId: number;
   startTime: Date;
   endTime: Date;
+  price: number;
 }
 
 export type ErrorCode =
@@ -76,3 +77,5 @@ export interface Slot extends TimeRange {
   status: 'free' | 'booked' | 'tournament' | 'blocked';
   price?: number;
 }
+
+export type PaidBooking = BookingWithId & { price: number };

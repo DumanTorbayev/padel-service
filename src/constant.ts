@@ -11,5 +11,6 @@ export const BOOKING_COLUMNS = `
   court_id AS "courtId",
   player_id AS "playerId",
   start_time AS "startTime",
-  end_time AS "endTime"
+  end_time AS "endTime",
+  price
 `;

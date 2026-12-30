@@ -6,6 +6,7 @@ import type {
   BookingRow,
   BookingWithId,
   FieldError,
+  PaidBooking,
   Slot,
   TimeRange,
 } from './types.ts';
@@ -104,7 +105,7 @@ export const getCourtSlots = (courtId: number, date: string, bookings: BookingWi
 export const isId = (id: number) => Number.isInteger(id) && id > 0 && id <= MAX_ID;
 
 // Бронь из базы → бронь из контракта API
-export const toBooking = (row: BookingRow): BookingWithId => ({
+export const toBooking = (row: BookingRow): PaidBooking => ({
   ...row,
   startTime: row.startTime.toISOString(),
   endTime: row.endTime.toISOString(),
@@ -128,8 +129,17 @@ export const toBookingError = (error: unknown): { status: number; body: ApiError
 };
 
 // Повтор того же запроса: корт, игрок и время совпадают
-export const isSameBooking = (a: Booking, b: Booking) =>
-  a.courtId === b.courtId &&
-  a.playerId === b.playerId &&
-  toMs(a.startTime) === toMs(b.startTime) &&
-  toMs(a.endTime) === toMs(b.endTime);
+export const isSameBooking = (a: Booking, b: Booking) => {
+  return (
+    a.courtId === b.courtId &&
+    a.playerId === b.playerId &&
+    toMs(a.startTime) === toMs(b.startTime) &&
+    toMs(a.endTime) === toMs(b.endTime)
+  );
+};
+
+// Цена за всё время брони: 1,5 часа стоят 30 000
+export const getBookingPrice = ({ startTime, endTime }: TimeRange) => {
+  const hours = (toMs(endTime) - toMs(startTime)) / 3_600_000; // миллисекунд в часе
+  return Math.round(hours * SLOT_PRICE);
+};

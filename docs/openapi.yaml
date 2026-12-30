@@ -270,9 +270,11 @@ components:
           format: date-time # дата и время с часовым поясом
     Booking:
       type: object
-      required: [id, courtId, playerId, startTime, endTime]
+      required: [id, courtId, playerId, startTime, endTime, price]
       properties:
         id:
+          type: integer
+        price:
           type: integer
         courtId:
           type: integer
