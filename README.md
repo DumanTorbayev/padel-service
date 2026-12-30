@@ -46,7 +46,7 @@ Requirements: Docker Desktop and Node.js 26.
 4. Create the tables and load sample data:
 
    ```sh
-   docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < db/schema.sql
+   npm run migrate
    docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < db/seed.sql
    ```
 
@@ -68,11 +68,11 @@ To stop the database: `docker compose down` (data is kept in a Docker volume).
 
 ## Scripts
 
-| Command | What it does |
-|---|---|
-| `npm run dev` | Start the server and restart it on changes |
-| `npm run check` | Format and lint the code |
-| `npm run typecheck` | Check types |
+| Command             | What it does                               |
+| ------------------- | ------------------------------------------ |
+| `npm run dev`       | Start the server and restart it on changes |
+| `npm run check`     | Format and lint the code                   |
+| `npm run typecheck` | Check types                                |
 
 ## Code conventions
 
