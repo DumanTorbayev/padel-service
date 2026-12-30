@@ -1,11 +1,12 @@
 import type { FastifyError } from 'fastify';
 import Fastify from 'fastify';
+import { BOOKING_COLUMNS, MAX_KEY_LENGTH } from './constant.ts';
 import { pool } from './db.ts';
 import {
   getCourtSlots,
   isDate,
   isId,
-  savedRequests,
+  isSameBooking,
   toBooking,
   toBookingError,
   validateBooking,
@@ -124,10 +125,16 @@ app.post<{ Body: Booking; Headers: { 'idempotency-key'?: string } }>(
   '/bookings',
   async (request, reply) => {
     const body = request.body;
-    const key = request.headers['idempotency-key']; // Node пишет заголовки маленькими буквами
+    // Ключа нет: сохраним в базе NULL
+    const key = request.headers['idempotency-key'] || null;
 
     if (!body) {
       const error: ApiError = { code: 'BAD_REQUEST', message: 'Request body is required' };
+      return reply.code(400).send(error);
+    }
+
+    if (key && key.length > MAX_KEY_LENGTH) {
+      const error: ApiError = { code: 'BAD_REQUEST', message: 'Idempotency-Key is too long' };
       return reply.code(400).send(error);
     }
 
@@ -139,40 +146,45 @@ app.post<{ Body: Booking; Headers: { 'idempotency-key'?: string } }>(
     }
 
     const { courtId, playerId, startTime, endTime } = body;
-    const requestText = JSON.stringify([courtId, playerId, startTime, endTime]);
-    const saved = key ? savedRequests.get(key) : undefined;
-
-    // Ключ знакомый, а бронь другая
-    if (saved && saved.request !== requestText) {
-      const error: ApiError = {
-        code: 'IDEMPOTENCY_KEY_REUSED',
-        message: 'This key was already used for another booking',
-      };
-      return reply.code(422).send(error);
-    }
-    // Повтор: отдаём ту же бронь и ничего не создаём
-    if (saved) {
-      return reply.code(201).send({ data: saved.booking });
-    }
 
     try {
-      const result = await pool.query<BookingRow>(
-        `INSERT INTO bookings (court_id, player_id, start_time, end_time)
-         VALUES ($1, $2, $3, $4)
-         RETURNING id,
-                   court_id AS "courtId",
-                   player_id AS "playerId",
-                   start_time AS "startTime",
-                   end_time AS "endTime"`,
-        [courtId, playerId, new Date(startTime), new Date(endTime)],
+      // Слот занят или ключ уже есть: база ничего не добавит и вернёт 0 строк
+      const inserted = await pool.query<BookingRow>(
+        `INSERT INTO bookings (court_id, player_id, start_time, end_time, idempotency_key)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT DO NOTHING
+         RETURNING ${BOOKING_COLUMNS}`,
+        [courtId, playerId, new Date(startTime), new Date(endTime), key],
       );
-      const [booking] = result.rows.map(toBooking);
+      const [booking] = inserted.rows.map(toBooking);
 
-      if (key && booking) {
-        savedRequests.set(key, { request: requestText, booking });
+      if (booking) {
+        return reply.code(201).send({ data: booking });
       }
 
-      return reply.code(201).send({ data: booking });
+      // Не добавили. Может, это повтор? Ищем бронь с таким ключом
+      const found = await pool.query<BookingRow>(
+        `SELECT ${BOOKING_COLUMNS} FROM bookings WHERE idempotency_key = $1`,
+        [key],
+      );
+      const [saved] = found.rows.map(toBooking);
+
+      // Брони с таким ключом нет, значит слот занял кто-то другой
+      if (!saved) {
+        const error: ApiError = { code: 'SLOT_IS_BOOKED', message: 'Slot is already booked' };
+        return reply.code(409).send(error);
+      }
+
+      // Ключ знакомый, а бронь другая
+      if (!isSameBooking(saved, body)) {
+        const error: ApiError = {
+          code: 'IDEMPOTENCY_KEY_REUSED',
+          message: 'This key was already used for another booking',
+        };
+        return reply.code(422).send(error);
+      }
+
+      return reply.code(201).send({ data: saved }); // повтор: та же бронь
     } catch (error) {
       const apiError = toBookingError(error);
 

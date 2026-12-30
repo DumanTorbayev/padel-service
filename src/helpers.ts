@@ -100,8 +100,6 @@ export const getCourtSlots = (courtId: number, date: string, bookings: BookingWi
   return slots;
 };
 
-export const savedRequests = new Map<string, { request: string; booking: BookingWithId }>();
-
 // Самое большое число, которое помещается в колонку integer
 export const isId = (id: number) => Number.isInteger(id) && id > 0 && id <= MAX_ID;
 
@@ -120,8 +118,6 @@ export const toBookingError = (error: unknown): { status: number; body: ApiError
 
   // constraint: имя ограничения, которое нарушено
   switch (error.constraint) {
-    case 'bookings_no_overlap':
-      return { status: 409, body: { code: 'SLOT_IS_BOOKED', message: 'Slot is already booked' } };
     case 'bookings_court_id_fkey':
       return { status: 404, body: { code: 'COURT_NOT_FOUND', message: 'Court not found' } };
     case 'bookings_player_id_fkey':
@@ -130,3 +126,10 @@ export const toBookingError = (error: unknown): { status: number; body: ApiError
       return undefined;
   }
 };
+
+// Повтор того же запроса: корт, игрок и время совпадают
+export const isSameBooking = (a: Booking, b: Booking) =>
+  a.courtId === b.courtId &&
+  a.playerId === b.playerId &&
+  toMs(a.startTime) === toMs(b.startTime) &&
+  toMs(a.endTime) === toMs(b.endTime);

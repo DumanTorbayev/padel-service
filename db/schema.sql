@@ -27,6 +27,7 @@ CREATE TABLE bookings (
   player_id  integer NOT NULL REFERENCES players (id),
   start_time timestamptz NOT NULL, -- момент времени, учитывает часовой пояс
   end_time   timestamptz NOT NULL,
+  idempotency_key text UNIQUE,
   CHECK (end_time > start_time),   -- конец всегда позже начала
   CONSTRAINT bookings_no_overlap EXCLUDE USING gist (
     court_id WITH =,                         -- тот же корт
