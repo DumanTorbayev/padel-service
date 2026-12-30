@@ -15,6 +15,8 @@ CREATE TABLE courts (
   club_id integer NOT NULL REFERENCES clubs (id),
   name    text NOT NULL
 );
+-- PostgreSQL не создаёт индекс для внешнего ключа сам
+CREATE INDEX courts_club_id_idx ON courts (club_id);
 
 CREATE TABLE players (
   id   integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
