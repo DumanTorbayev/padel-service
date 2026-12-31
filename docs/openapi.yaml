@@ -168,7 +168,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: 'Slot is already booked'
+          description: 'Slot is already booked or not enough money'
           content:
             application/json:
               schema:
@@ -314,6 +314,7 @@ components:
               INTERNAL_ERROR,
               IDEMPOTENCY_KEY_REUSED,
               PLAYER_NOT_FOUND,
+              INSUFFICIENT_FUNDS,
             ]
         message:
           type: string

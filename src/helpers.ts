@@ -107,6 +107,8 @@ export const toBookingError = (error: unknown): { status: number; body: ApiError
       return { status: 404, body: { code: 'COURT_NOT_FOUND', message: 'Court not found' } };
     case 'bookings_player_id_fkey':
       return { status: 404, body: { code: 'PLAYER_NOT_FOUND', message: 'Player not found' } };
+    case 'players_balance_not_negative':
+      return { status: 409, body: { code: 'INSUFFICIENT_FUNDS', message: 'Not enough money' } };
     default:
       return undefined;
   }

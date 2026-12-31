@@ -1,13 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import { BOOKING_COLUMNS, MAX_KEY_LENGTH } from '../constant.ts';
+import { createBooking } from '../createBooking.ts';
 import { pool } from '../db.ts';
-import {
-  getBookingPrice,
-  isId,
-  isSameBooking,
-  toBookingError,
-  validateBooking,
-} from '../helpers.ts';
+import { isId, isSameBooking, toBookingError, validateBooking } from '../helpers.ts';
 import type { ApiError, Booking, NewBooking } from '../types.ts';
 
 export const bookingRoutes = async (app: FastifyInstance) => {
@@ -39,18 +34,8 @@ export const bookingRoutes = async (app: FastifyInstance) => {
         return reply.code(400).send(error);
       }
 
-      const { courtId, playerId, startTime, endTime } = body;
-
       try {
-        // Слот занят или ключ уже есть: база ничего не добавит и вернёт 0 строк
-        const inserted = await pool.query<Booking>(
-          `INSERT INTO bookings (court_id, player_id, start_time, end_time, idempotency_key, price)
-         VALUES ($1, $2, $3, $4, $5, $6)
-         ON CONFLICT DO NOTHING
-         RETURNING ${BOOKING_COLUMNS}`,
-          [courtId, playerId, new Date(startTime), new Date(endTime), key, getBookingPrice(body)],
-        );
-        const [booking] = inserted.rows;
+        const booking = await createBooking(body, key);
 
         if (booking) {
           return reply.code(201).send({ data: booking });
