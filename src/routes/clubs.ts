@@ -113,7 +113,7 @@ export const clubRoutes = async (app: FastifyInstance) => {
         [clubId],
       );
 
-      // Все брони клуба за день одним запросом
+      // Все брони клуба за день одним запросом. tstzrange как в индексе bookings_no_overlap
       const dayStart = new Date(`${date}T00:00:00+05:00`);
       const { rows: bookings } = await pool.query<Booking>(
         `SELECT bookings.id,
@@ -125,8 +125,8 @@ export const clubRoutes = async (app: FastifyInstance) => {
        FROM bookings
        JOIN courts ON courts.id = bookings.court_id
        WHERE courts.club_id = $1
-         AND bookings.start_time < $2::timestamptz + interval '1 day'
-         AND bookings.end_time > $2::timestamptz`,
+         AND tstzrange(bookings.start_time, bookings.end_time)
+             && tstzrange($2::timestamptz, $2::timestamptz + interval '1 day')`,
         [clubId, dayStart],
       );
 
