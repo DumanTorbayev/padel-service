@@ -45,6 +45,21 @@ export interface Booking {
   price: number;
 }
 
+// Что прислал клиент при регистрации
+export interface NewPlayer {
+  name: string;
+  email: string;
+  password: string;
+}
+
+// Игрок в ответе API, без хеша пароля
+export interface Player {
+  id: number;
+  name: string;
+  email: string;
+  balance: number;
+}
+
 export type ErrorCode =
   | 'VALIDATION_ERROR'
   | 'CLUB_NOT_FOUND'
@@ -56,7 +71,8 @@ export type ErrorCode =
   | 'INTERNAL_ERROR'
   | 'IDEMPOTENCY_KEY_REUSED'
   | 'PLAYER_NOT_FOUND'
-  | 'INSUFFICIENT_FUNDS';
+  | 'INSUFFICIENT_FUNDS'
+  | 'EMAIL_TAKEN';
 
 export interface FieldError {
   field: string;

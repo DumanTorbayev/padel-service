@@ -4,6 +4,11 @@ export const CLOSE_HOUR = 23;
 export const SLOT_PRICE = 20000;
 export const BOOKING_FIELDS = ['courtId', 'playerId', 'startTime', 'endTime'];
 export const MAX_KEY_LENGTH = 255;
+export const PLAYER_FIELDS = ['name', 'email', 'password'];
+export const MAX_NAME_LENGTH = 100;
+export const MAX_EMAIL_LENGTH = 254;
+export const MIN_PASSWORD_LENGTH = 8;
+export const MAX_PASSWORD_LENGTH = 128;
 
 // Колонки брони с именами из API
 export const BOOKING_COLUMNS = `

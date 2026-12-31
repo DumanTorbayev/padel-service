@@ -1,5 +1,6 @@
 import type { FastifyError } from 'fastify';
 import Fastify from 'fastify';
+import { authRoutes } from './routes/auth.ts';
 import { bookingRoutes } from './routes/bookings.ts';
 import { clubRoutes } from './routes/clubs.ts';
 import type { ApiError } from './types.ts';
@@ -32,6 +33,7 @@ app.get('/health', (_request, reply) => {
   reply.send({ status: 'ok' });
 });
 
+app.register(authRoutes);
 app.register(clubRoutes);
 app.register(bookingRoutes);
 

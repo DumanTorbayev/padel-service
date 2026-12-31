@@ -1,6 +1,25 @@
 import { DatabaseError } from 'pg';
-import { BOOKING_FIELDS, CLOSE_HOUR, MAX_ID, OPEN_HOUR, SLOT_PRICE } from './constant.ts';
-import type { ApiError, Booking, FieldError, NewBooking, Slot, TimeRange } from './types.ts';
+import {
+  BOOKING_FIELDS,
+  CLOSE_HOUR,
+  MAX_EMAIL_LENGTH,
+  MAX_ID,
+  MAX_NAME_LENGTH,
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+  OPEN_HOUR,
+  PLAYER_FIELDS,
+  SLOT_PRICE,
+} from './constant.ts';
+import type {
+  ApiError,
+  Booking,
+  FieldError,
+  NewBooking,
+  NewPlayer,
+  Slot,
+  TimeRange,
+} from './types.ts';
 
 // Дата → число миллисекунд, числа удобно сравнивать
 const toMs = (time: string | Date) => new Date(time).getTime();
@@ -17,6 +36,12 @@ const isOverlapping = (a: TimeRange, b: TimeRange) => {
 // ('2026-12-25', 8) → '2026-12-25T08:00:00+05:00'
 const toDateTime = (date: string, hour: number) =>
   `${date}T${String(hour).padStart(2, '0')}:00:00+05:00`;
+
+// Поля, которых нет в списке разрешённых. Object.keys даёт названия всех полей от клиента
+const getUnknownFields = (body: object, allowedFields: string[]): FieldError[] =>
+  Object.keys(body)
+    .filter((field) => !allowedFields.includes(field))
+    .map((field) => ({ field, code: 'UNKNOWN_FIELD', message: `${field} is not allowed` }));
 
 // Собирает все ошибки сразу, чтобы фронт подсветил все поля за один раз
 export const validateBooking = (body: NewBooking): FieldError[] => {
@@ -58,14 +83,41 @@ export const validateBooking = (body: NewBooking): FieldError[] => {
     });
   }
 
-  // Object.keys даёт названия всех полей, которые прислал клиент
-  for (const field of Object.keys(body)) {
-    if (!BOOKING_FIELDS.includes(field)) {
-      errors.push({ field, code: 'UNKNOWN_FIELD', message: `${field} is not allowed` });
-    }
+  return [...errors, ...getUnknownFields(body, BOOKING_FIELDS)];
+};
+
+const isName = (name: unknown) =>
+  typeof name === 'string' && name.trim() !== '' && name.length <= MAX_NAME_LENGTH;
+
+// Простая проверка: что-то@что-то.что-то, без пробелов
+const isEmail = (email: unknown) =>
+  typeof email === 'string' &&
+  email.length <= MAX_EMAIL_LENGTH &&
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+const isPassword = (password: unknown) =>
+  typeof password === 'string' &&
+  password.length >= MIN_PASSWORD_LENGTH &&
+  password.length <= MAX_PASSWORD_LENGTH;
+
+export const validateNewPlayer = (body: NewPlayer): FieldError[] => {
+  const errors: FieldError[] = [];
+
+  if (!isName(body.name)) {
+    errors.push({ field: 'name', code: 'INVALID_FORMAT', message: 'name is required' });
+  }
+  if (!isEmail(body.email)) {
+    errors.push({ field: 'email', code: 'INVALID_FORMAT', message: 'email is not valid' });
+  }
+  if (!isPassword(body.password)) {
+    errors.push({
+      field: 'password',
+      code: 'INVALID_LENGTH',
+      message: `password must be ${MIN_PASSWORD_LENGTH} to ${MAX_PASSWORD_LENGTH} characters`,
+    });
   }
 
-  return errors;
+  return [...errors, ...getUnknownFields(body, PLAYER_FIELDS)];
 };
 
 // Формат 2026-12-25, и это похоже на настоящую дату
