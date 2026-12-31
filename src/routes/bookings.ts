@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { cancelBooking } from '../cancelBooking.ts';
 import { BOOKING_COLUMNS, MAX_KEY_LENGTH } from '../constant.ts';
 import { createBooking } from '../createBooking.ts';
 import { pool } from '../db.ts';
@@ -84,10 +85,9 @@ export const bookingRoutes = async (app: FastifyInstance) => {
       return reply.code(404).send(notFound);
     }
 
-    const { rowCount } = await pool.query('DELETE FROM bookings WHERE id = $1', [id]);
+    const isCancelled = await cancelBooking(id);
 
-    // rowCount: сколько строк удалила база
-    if (rowCount === 0) {
+    if (!isCancelled) {
       return reply.code(404).send(notFound);
     }
 
