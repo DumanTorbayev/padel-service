@@ -22,3 +22,6 @@
 - `\dt`, `\d <table>` — in psql: list tables, show columns and indexes of a table
 - `EXPLAIN ANALYZE <query>` — in psql: run a query and show how the database searched and how long it took
 - `seq 10 | xargs -P 10 -I{} <cmd>` — run a command 10 times in parallel (used to test race conditions)
+- `npm run migrate` — apply new database migrations
+- `BEGIN` / `COMMIT` / `ROLLBACK` — in psql: start a transaction / save it / undo it
+- `git apply <<'EOF'` — apply a ready-made patch to files

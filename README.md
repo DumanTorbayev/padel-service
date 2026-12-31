@@ -15,9 +15,11 @@ This is a learning project: I am moving from frontend (React/TypeScript) to full
 
 - Lists clubs with a city filter, sorting and pagination
 - Shows free and booked slots for every court of a club on a given day
-- Creates and cancels bookings
+- Creates bookings, paid from the player's balance, and cancels them with a refund
 
 Two bookings can never overlap on the same court, even when requests arrive at the same moment: PostgreSQL enforces this with an exclusion constraint. Retrying a request with the same `Idempotency-Key` returns the same booking instead of an error.
+
+Payment and booking happen in one transaction: either both are saved or neither is. The balance can never go below zero.
 
 ## Getting started
 
@@ -73,12 +75,14 @@ To stop the database: `docker compose down` (data is kept in a Docker volume).
 | `npm run dev`       | Start the server and restart it on changes |
 | `npm run check`     | Format and lint the code                   |
 | `npm run typecheck` | Check types                                |
+| `npm run migrate`   | Apply new database migrations              |
 
 ## Code conventions
 
 - Biome sets the style. Run `npm run check` and `npm run typecheck` before each commit.
 - Values from the client go into SQL only as parameters (`$1`, `$2`), never through string interpolation.
-- Rules that must always hold live in the database schema: foreign keys, unique and exclusion constraints.
+- Rules that must always hold live in the database schema: foreign keys, unique, check and exclusion constraints.
+- Schema changes go only through new files in `db/migrations`. Applied migrations are never edited.
 - Every error has the same shape: `code`, `message` and optional `errors` by field.
 - The API contract in `docs/openapi.yaml` changes together with the code.
 - Commit messages are in English and start with a verb: `Add club pagination`.
