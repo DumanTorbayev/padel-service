@@ -18,10 +18,11 @@ INSERT INTO courts (club_id, name) VALUES
   (1, 'Корт 2'),
   (2, 'Корт 1');
 
-INSERT INTO players (name, balance) VALUES
-  ('Игрок 1', 50000),
-  ('Игрок 2', 50000),
-  ('Игрок 3', 50000);
+-- Пароль у всех тестовых игроков: padel2026
+INSERT INTO players (name, email, password_hash, balance) VALUES
+  ('Игрок 1', 'player1@example.com', '$argon2id$v=19$m=65536,t=3,p=4$h+fI16ROIKNwzm3kh6lHgg$6LCjw8Xk8Gl54CnJig1vhybnxNSbIRgcTVVxjSo+Wno', 50000),
+  ('Игрок 2', 'player2@example.com', '$argon2id$v=19$m=65536,t=3,p=4$Dt5U6ETV5tlGZsB3vMvB4g$44NdDFCfr7weq5DaqfKRwlzoZNi8JHoDVi4CCk/+MMw', 50000),
+  ('Игрок 3', 'player3@example.com', '$argon2id$v=19$m=65536,t=3,p=4$88vnmR+g7DDbnwrsrqDJuQ$AW/HVFizRy31zsbJFKzhqt9FwfW5g/3OkgVrTFZkML0', 50000);
 
 INSERT INTO bookings (court_id, player_id, start_time, end_time, price) VALUES
   (1, 1, '2026-12-28T19:00:00+05:00', '2026-12-28T20:00:00+05:00', 20000),
