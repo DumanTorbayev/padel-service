@@ -68,6 +68,12 @@ export interface PlayerBooking extends Omit<Booking, 'courtId' | 'playerId'> {
   clubName: string;
 }
 
+export interface Court {
+  id: number;
+  clubId: number;
+  name: string;
+}
+
 export type ErrorCode =
   | 'VALIDATION_ERROR'
   | 'CLUB_NOT_FOUND'
@@ -83,6 +89,7 @@ export type ErrorCode =
   | 'EMAIL_TAKEN'
   | 'INVALID_CREDENTIALS'
   | 'UNAUTHORIZED'
+  | 'FORBIDDEN'
   | 'CANCELLATION_TOO_LATE';
 
 export interface FieldError {

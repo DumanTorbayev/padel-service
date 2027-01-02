@@ -79,7 +79,7 @@ export const validateBooking = (body: NewBooking): FieldError[] => {
   return [...errors, ...getUnknownFields(body, BOOKING_FIELDS)];
 };
 
-const isName = (name: unknown) =>
+export const isName = (name: unknown) =>
   typeof name === 'string' && name.trim() !== '' && name.length <= MAX_NAME_LENGTH;
 
 // Простая проверка: что-то@что-то.что-то, без пробелов

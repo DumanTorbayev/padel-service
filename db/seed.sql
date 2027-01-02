@@ -1,5 +1,5 @@
 -- Очистить таблицы и начать id снова с 1
-TRUNCATE sessions, bookings, courts, players, clubs RESTART IDENTITY;
+TRUNCATE club_admins, sessions, bookings, courts, players, clubs RESTART IDENTITY;
 
 INSERT INTO clubs (name, city, address, logo, contacts) VALUES
   ('Padel Karaganda', 'Караганда', 'ул. Примерная, 10', 'https://placehold.co/200x200?text=PK',
@@ -23,6 +23,9 @@ INSERT INTO players (name, email, password_hash, balance) VALUES
   ('Игрок 1', 'player1@example.com', '$argon2id$v=19$m=65536,t=3,p=4$h+fI16ROIKNwzm3kh6lHgg$6LCjw8Xk8Gl54CnJig1vhybnxNSbIRgcTVVxjSo+Wno', 50000),
   ('Игрок 2', 'player2@example.com', '$argon2id$v=19$m=65536,t=3,p=4$Dt5U6ETV5tlGZsB3vMvB4g$44NdDFCfr7weq5DaqfKRwlzoZNi8JHoDVi4CCk/+MMw', 50000),
   ('Игрок 3', 'player3@example.com', '$argon2id$v=19$m=65536,t=3,p=4$88vnmR+g7DDbnwrsrqDJuQ$AW/HVFizRy31zsbJFKzhqt9FwfW5g/3OkgVrTFZkML0', 50000);
+
+-- Игрок 1 управляет клубом 1
+INSERT INTO club_admins (player_id, club_id) VALUES (1, 1);
 
 INSERT INTO bookings (court_id, player_id, start_time, end_time, price) VALUES
   (1, 1, '2026-12-28T19:00:00+05:00', '2026-12-28T20:00:00+05:00', 20000),

@@ -4,10 +4,8 @@ import { BOOKING_COLUMNS, MAX_KEY_LENGTH, SESSION_COOKIE } from '../constant.ts'
 import { createBooking } from '../createBooking.ts';
 import { pool } from '../db.ts';
 import { isId, isSameBooking, toBookingError, validateBooking } from '../helpers.ts';
-import { findSessionPlayerId } from '../session.ts';
+import { findSessionPlayerId, unauthorized } from '../session.ts';
 import type { ApiError, Booking, NewBooking, PlayerBooking } from '../types.ts';
-
-const unauthorized: ApiError = { code: 'UNAUTHORIZED', message: 'Please log in' };
 
 export const bookingRoutes = async (app: FastifyInstance) => {
   app.post<{ Body: NewBooking; Headers: { 'idempotency-key'?: string } }>(

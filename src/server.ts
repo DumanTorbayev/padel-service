@@ -4,6 +4,7 @@ import Fastify from 'fastify';
 import { authRoutes } from './routes/auth.ts';
 import { bookingRoutes } from './routes/bookings.ts';
 import { clubRoutes } from './routes/clubs.ts';
+import { courtRoutes } from './routes/courts.ts';
 import type { ApiError } from './types.ts';
 
 const app = Fastify({
@@ -38,6 +39,7 @@ app.register(cookie); // учит Fastify читать и ставить кук�
 app.register(authRoutes);
 app.register(clubRoutes);
 app.register(bookingRoutes);
+app.register(courtRoutes);
 
 app.listen({ port: 3001 }, (err, _address) => {
   if (err) {

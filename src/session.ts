@@ -1,6 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { SESSION_SECONDS } from './constant.ts';
 import { pool } from './db.ts';
+import type { ApiError } from './types.ts';
+
+// Ответ 401 для всех маршрутов, где нужен вход
+export const unauthorized: ApiError = { code: 'UNAUTHORIZED', message: 'Please log in' };
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
