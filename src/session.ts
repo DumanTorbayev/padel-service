@@ -16,3 +16,18 @@ export const createSession = async (playerId: number) => {
 
   return token;
 };
+
+// Чей это токен. undefined: токена нет, он неверный или срок истёк
+export const findSessionPlayerId = async (token: string | undefined) => {
+  if (!token) {
+    return undefined;
+  }
+
+  const { rows } = await pool.query<{ playerId: number }>(
+    `SELECT player_id AS "playerId" FROM sessions
+     WHERE token_hash = $1 AND expires_at > now()`,
+    [hashToken(token)],
+  );
+
+  return rows[0]?.playerId;
+};

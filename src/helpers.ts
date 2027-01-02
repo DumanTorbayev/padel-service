@@ -54,13 +54,6 @@ export const validateBooking = (body: NewBooking): FieldError[] => {
       message: 'courtId must be an integer',
     });
   }
-  if (!isId(body.playerId)) {
-    errors.push({
-      field: 'playerId',
-      code: 'INVALID_FORMAT',
-      message: 'playerId must be an integer',
-    });
-  }
   if (!isDateTime(body.startTime)) {
     errors.push({
       field: 'startTime',
@@ -166,11 +159,10 @@ export const toBookingError = (error: unknown): { status: number; body: ApiError
   }
 };
 
-// Повтор того же запроса: корт, игрок и время совпадают
+// Повтор того же запроса: корт и время совпадают
 export const isSameBooking = (a: Booking, b: NewBooking) => {
   return (
     a.courtId === b.courtId &&
-    a.playerId === b.playerId &&
     toMs(a.startTime) === toMs(b.startTime) &&
     toMs(a.endTime) === toMs(b.endTime)
   );

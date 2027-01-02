@@ -30,7 +30,6 @@ export interface PadelClub extends ID {
 // Что прислал клиент
 export interface NewBooking {
   courtId: number;
-  playerId: number;
   startTime: string;
   endTime: string;
 }
@@ -76,7 +75,8 @@ export type ErrorCode =
   | 'PLAYER_NOT_FOUND'
   | 'INSUFFICIENT_FUNDS'
   | 'EMAIL_TAKEN'
-  | 'INVALID_CREDENTIALS';
+  | 'INVALID_CREDENTIALS'
+  | 'UNAUTHORIZED';
 
 export interface FieldError {
   field: string;

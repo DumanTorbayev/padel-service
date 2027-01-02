@@ -1,15 +1,24 @@
 import type { FastifyInstance } from 'fastify';
 import { cancelBooking } from '../cancelBooking.ts';
-import { BOOKING_COLUMNS, MAX_KEY_LENGTH } from '../constant.ts';
+import { BOOKING_COLUMNS, MAX_KEY_LENGTH, SESSION_COOKIE } from '../constant.ts';
 import { createBooking } from '../createBooking.ts';
 import { pool } from '../db.ts';
 import { isId, isSameBooking, toBookingError, validateBooking } from '../helpers.ts';
+import { findSessionPlayerId } from '../session.ts';
 import type { ApiError, Booking, NewBooking } from '../types.ts';
+
+const unauthorized: ApiError = { code: 'UNAUTHORIZED', message: 'Please log in' };
 
 export const bookingRoutes = async (app: FastifyInstance) => {
   app.post<{ Body: NewBooking; Headers: { 'idempotency-key'?: string } }>(
     '/bookings',
     async (request, reply) => {
+      const playerId = await findSessionPlayerId(request.cookies[SESSION_COOKIE]);
+
+      if (!playerId) {
+        return reply.code(401).send(unauthorized);
+      }
+
       const body = request.body;
       // Ключа нет: сохраним в базе NULL
       const key = request.headers['idempotency-key'] || null;
@@ -36,7 +45,7 @@ export const bookingRoutes = async (app: FastifyInstance) => {
       }
 
       try {
-        const booking = await createBooking(body, key);
+        const booking = await createBooking(body, playerId, key);
 
         if (booking) {
           return reply.code(201).send({ data: booking });
@@ -55,8 +64,8 @@ export const bookingRoutes = async (app: FastifyInstance) => {
           return reply.code(409).send(error);
         }
 
-        // Ключ знакомый, а бронь другая
-        if (!isSameBooking(saved, body)) {
+        // Ключ знакомый, а бронь другая или чужая
+        if (saved.playerId !== playerId || !isSameBooking(saved, body)) {
           const error: ApiError = {
             code: 'IDEMPOTENCY_KEY_REUSED',
             message: 'This key was already used for another booking',
@@ -78,6 +87,12 @@ export const bookingRoutes = async (app: FastifyInstance) => {
   );
 
   app.delete<{ Params: { id: string } }>('/bookings/:id', async (request, reply) => {
+    const playerId = await findSessionPlayerId(request.cookies[SESSION_COOKIE]);
+
+    if (!playerId) {
+      return reply.code(401).send(unauthorized);
+    }
+
     const id = Number(request.params.id);
     const notFound: ApiError = { code: 'BOOKING_NOT_FOUND', message: 'Booking not found' };
 
@@ -85,7 +100,7 @@ export const bookingRoutes = async (app: FastifyInstance) => {
       return reply.code(404).send(notFound);
     }
 
-    const isCancelled = await cancelBooking(id);
+    const isCancelled = await cancelBooking(id, playerId);
 
     if (!isCancelled) {
       return reply.code(404).send(notFound);

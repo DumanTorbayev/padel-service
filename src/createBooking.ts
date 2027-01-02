@@ -4,9 +4,9 @@ import { getBookingPrice } from './helpers.ts';
 import type { Booking, NewBooking } from './types.ts';
 
 // Создаёт бронь и списывает деньги. undefined: слот занят или ключ уже был
-export const createBooking = (newBooking: NewBooking, key: string | null) =>
+export const createBooking = (newBooking: NewBooking, playerId: number, key: string | null) =>
   withTransaction(async (client) => {
-    const { courtId, playerId, startTime, endTime } = newBooking;
+    const { courtId, startTime, endTime } = newBooking;
     const price = getBookingPrice(newBooking);
 
     const { rows } = await client.query<Booking>(
