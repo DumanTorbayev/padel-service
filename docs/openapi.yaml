@@ -3,6 +3,72 @@ info:
   title: Padel Service API
   version: 0.1.0 # версия вашего API
 paths:
+  /auth/register:
+    post:
+      summary: Register a player
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewPlayer'
+      responses:
+        '201':
+          description: Player created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Player'
+        '400':
+          description: Invalid player data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Email is already registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth/login:
+    post:
+      summary: Log in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '204':
+          description: Logged in, the session cookie is set for 7 days
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+        '400':
+          description: Email and password are required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Wrong email or password
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth/logout:
+    post:
+      summary: Log out
+      responses:
+        '204':
+          description: Session deleted, or the player was not logged in
   /clubs:
     get:
       summary: List clubs
@@ -128,9 +194,78 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /courts/{id}:
+    patch:
+      summary: Rename a court (club admin only)
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourtUpdate'
+      responses:
+        '200':
+          description: Court renamed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Court'
+        '400':
+          description: Invalid name
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: The player is not an admin of this club
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Court not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /bookings:
+    get:
+      summary: List current and upcoming bookings of the logged-in player
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Bookings sorted by start time
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PlayerBooking'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
     post:
       summary: Booking slots
+      security:
+        - sessionCookie: []
       parameters:
         - name: Idempotency-Key
           in: header
@@ -161,8 +296,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
-          description: Court or player not found
+          description: Court not found
           content:
             application/json:
               schema:
@@ -181,7 +318,10 @@ paths:
                 $ref: '#/components/schemas/Error'
   /bookings/{id}:
     delete:
-      summary: Delete booking
+      summary: Cancel your own booking
+      description: The price goes back to the balance. Allowed no later than 24 hours before the start.
+      security:
+        - sessionCookie: []
       parameters:
         - name: id
           in: path
@@ -191,13 +331,64 @@ paths:
       responses:
         '204':
           description: 'Booking canceled'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
-          description: 'Booking not found'
+          description: Booking not found or belongs to another player
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Less than 24 hours left
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /admin/bookings/{id}:
+    delete:
+      summary: Cancel a booking in your club (club admin only)
+      description: >-
+        The price goes back to the player. Less than 1 hour before the start
+        this works once per player in each club.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Booking canceled
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Booking not found or belongs to another club
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Booking has already started, or the late cancellation is already used
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
 components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: session
+  responses:
+    Unauthorized:
+      description: The player is not logged in
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
   schemas:
     Club: # как interface Clubs в TS
       type: object
@@ -256,11 +447,9 @@ components:
     NewBooking:
       type: object
       additionalProperties: false
-      required: [courtId, playerId, startTime, endTime]
+      required: [courtId, startTime, endTime]
       properties:
         courtId:
-          type: integer
-        playerId:
           type: integer
         startTime:
           type: string
@@ -286,6 +475,77 @@ components:
         endTime:
           type: string
           format: date-time # дата и время с часовым поясом
+    PlayerBooking: # бронь на экране «Мои брони»
+      type: object
+      required: [id, startTime, endTime, price, courtName, clubName]
+      properties:
+        id:
+          type: integer
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+        price:
+          type: integer
+        courtName:
+          type: string
+        clubName:
+          type: string
+    NewPlayer:
+      type: object
+      additionalProperties: false
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+    Credentials:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+    Player: # без пароля и его хеша
+      type: object
+      required: [id, name, email, balance]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        balance:
+          type: integer
+    CourtUpdate:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+    Court:
+      type: object
+      required: [id, clubId, name]
+      properties:
+        id:
+          type: integer
+        clubId:
+          type: integer
+        name:
+          type: string
     FieldError:
       type: object
       required: [field, code, message]
@@ -315,6 +575,13 @@ components:
               IDEMPOTENCY_KEY_REUSED,
               PLAYER_NOT_FOUND,
               INSUFFICIENT_FUNDS,
+              EMAIL_TAKEN,
+              INVALID_CREDENTIALS,
+              UNAUTHORIZED,
+              FORBIDDEN,
+              CANCELLATION_TOO_LATE,
+              BOOKING_STARTED,
+              LATE_CANCELLATION_USED,
             ]
         message:
           type: string

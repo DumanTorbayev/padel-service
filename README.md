@@ -15,7 +15,9 @@ This is a learning project: I am moving from frontend (React/TypeScript) to full
 
 - Lists clubs with a city filter, sorting and pagination
 - Shows free and booked slots for every court of a club on a given day
-- Creates bookings, paid from the player's balance, and cancels them with a refund
+- Registers players and logs them in with server-side sessions
+- Creates bookings, paid from the player's own balance, and cancels them with a refund up to 24 hours before the start
+- Lets club admins rename courts and cancel late bookings in their own club
 
 Two bookings can never overlap on the same court, even when requests arrive at the same moment: PostgreSQL enforces this with an exclusion constraint. Retrying a request with the same `Idempotency-Key` returns the same booking instead of an error.
 
