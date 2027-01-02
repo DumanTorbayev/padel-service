@@ -62,6 +62,12 @@ export interface Player {
   balance: number;
 }
 
+// Бронь на экране «Мои брони»
+export interface PlayerBooking extends Omit<Booking, 'courtId' | 'playerId'> {
+  courtName: string;
+  clubName: string;
+}
+
 export type ErrorCode =
   | 'VALIDATION_ERROR'
   | 'CLUB_NOT_FOUND'

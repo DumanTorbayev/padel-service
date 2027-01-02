@@ -5,7 +5,7 @@ import { createBooking } from '../createBooking.ts';
 import { pool } from '../db.ts';
 import { isId, isSameBooking, toBookingError, validateBooking } from '../helpers.ts';
 import { findSessionPlayerId } from '../session.ts';
-import type { ApiError, Booking, NewBooking } from '../types.ts';
+import type { ApiError, Booking, NewBooking, PlayerBooking } from '../types.ts';
 
 const unauthorized: ApiError = { code: 'UNAUTHORIZED', message: 'Please log in' };
 
@@ -85,6 +85,33 @@ export const bookingRoutes = async (app: FastifyInstance) => {
       }
     },
   );
+
+  // Мои брони: будущие и те, что идут сейчас
+  app.get('/bookings', async (request, reply) => {
+    const playerId = await findSessionPlayerId(request.cookies[SESSION_COOKIE]);
+
+    if (!playerId) {
+      return reply.code(401).send(unauthorized);
+    }
+
+    // JOIN: названия корта и клуба приходят тем же запросом, без N+1
+    const { rows: bookings } = await pool.query<PlayerBooking>(
+      `SELECT bookings.id,
+              bookings.start_time AS "startTime",
+              bookings.end_time AS "endTime",
+              bookings.price,
+              courts.name AS "courtName",
+              clubs.name AS "clubName"
+       FROM bookings
+       JOIN courts ON courts.id = bookings.court_id
+       JOIN clubs ON clubs.id = courts.club_id
+       WHERE bookings.player_id = $1 AND bookings.end_time > now()
+       ORDER BY bookings.start_time`,
+      [playerId],
+    );
+
+    return { data: bookings };
+  });
 
   app.delete<{ Params: { id: string } }>('/bookings/:id', async (request, reply) => {
     const playerId = await findSessionPlayerId(request.cookies[SESSION_COOKIE]);
