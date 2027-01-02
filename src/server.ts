@@ -1,6 +1,7 @@
 import cookie from '@fastify/cookie';
 import type { FastifyError } from 'fastify';
 import Fastify from 'fastify';
+import { adminRoutes } from './routes/admin.ts';
 import { authRoutes } from './routes/auth.ts';
 import { bookingRoutes } from './routes/bookings.ts';
 import { clubRoutes } from './routes/clubs.ts';
@@ -40,6 +41,7 @@ app.register(authRoutes);
 app.register(clubRoutes);
 app.register(bookingRoutes);
 app.register(courtRoutes);
+app.register(adminRoutes);
 
 app.listen({ port: 3001 }, (err, _address) => {
   if (err) {

@@ -1,5 +1,5 @@
 -- Очистить таблицы и начать id снова с 1
-TRUNCATE club_admins, sessions, bookings, courts, players, clubs RESTART IDENTITY;
+TRUNCATE late_cancellations, club_admins, sessions, bookings, courts, players, clubs RESTART IDENTITY;
 
 INSERT INTO clubs (name, city, address, logo, contacts) VALUES
   ('Padel Karaganda', 'Караганда', 'ул. Примерная, 10', 'https://placehold.co/200x200?text=PK',

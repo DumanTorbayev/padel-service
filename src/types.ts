@@ -90,7 +90,9 @@ export type ErrorCode =
   | 'INVALID_CREDENTIALS'
   | 'UNAUTHORIZED'
   | 'FORBIDDEN'
-  | 'CANCELLATION_TOO_LATE';
+  | 'CANCELLATION_TOO_LATE'
+  | 'BOOKING_STARTED'
+  | 'LATE_CANCELLATION_USED';
 
 export interface FieldError {
   field: string;
