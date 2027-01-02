@@ -1,7 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 import { SESSION_COOKIE, SESSION_SECONDS } from '../constant.ts';
 import { validateNewPlayer } from '../helpers.ts';
-import { returnLoginAttempt, takeLoginAttempt } from '../loginLimits.ts';
+import {
+  returnLoginAttempt,
+  takeLoginAttempt,
+  takeRegistration,
+  tooManyAttempts,
+} from '../loginLimits.ts';
 import { loginPlayer } from '../loginPlayer.ts';
 import { registerPlayer } from '../registerPlayer.ts';
 import { deleteSession } from '../session.ts';
@@ -21,6 +26,12 @@ export const authRoutes = async (app: FastifyInstance) => {
     if (errors.length > 0) {
       const error: ApiError = { code: 'VALIDATION_ERROR', message: 'Invalid player data', errors };
       return reply.code(400).send(error);
+    }
+
+    const retryAfter = await takeRegistration(request.ip);
+
+    if (retryAfter) {
+      return reply.code(429).header('Retry-After', retryAfter).send(tooManyAttempts);
     }
 
     const player = await registerPlayer(body);
@@ -44,11 +55,7 @@ export const authRoutes = async (app: FastifyInstance) => {
     const retryAfter = await takeLoginAttempt(request.ip, body.email);
 
     if (retryAfter) {
-      const error: ApiError = {
-        code: 'TOO_MANY_ATTEMPTS',
-        message: 'Too many login attempts, please try again later',
-      };
-      return reply.code(429).header('Retry-After', retryAfter).send(error);
+      return reply.code(429).header('Retry-After', retryAfter).send(tooManyAttempts);
     }
 
     const token = await loginPlayer(body);

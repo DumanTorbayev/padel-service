@@ -17,6 +17,8 @@ export const SESSION_SECONDS = 7 * 24 * 60 * 60; // 7 дней
 export const LOGIN_WINDOW_SECONDS = 15 * 60; // 15 минут
 export const MAX_ATTEMPTS_PER_EMAIL = 5;
 export const MAX_ATTEMPTS_PER_IP = 100; // за одним IP может сидеть целый клуб
+export const REGISTER_WINDOW_SECONDS = 60 * 60; // час
+export const MAX_REGISTRATIONS_PER_IP = 20;
 
 // Колонки брони с именами из API
 export const BOOKING_COLUMNS = `
