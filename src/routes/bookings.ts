@@ -100,10 +100,18 @@ export const bookingRoutes = async (app: FastifyInstance) => {
       return reply.code(404).send(notFound);
     }
 
-    const isCancelled = await cancelBooking(id, playerId);
+    const result = await cancelBooking(id, playerId);
 
-    if (!isCancelled) {
+    if (result === 'NOT_FOUND') {
       return reply.code(404).send(notFound);
+    }
+
+    if (result === 'TOO_LATE') {
+      const error: ApiError = {
+        code: 'CANCELLATION_TOO_LATE',
+        message: 'Less than 24 hours left, please contact the club',
+      };
+      return reply.code(409).send(error);
     }
 
     return reply.code(204).send(); // успех, тела нет

@@ -3,6 +3,7 @@ export const OPEN_HOUR = 8;
 export const CLOSE_HOUR = 23;
 export const SLOT_PRICE = 20000;
 export const BOOKING_FIELDS = ['courtId', 'startTime', 'endTime'];
+export const FREE_CANCEL_HOURS = 24; // позже отменяет только админ клуба
 export const MAX_KEY_LENGTH = 255;
 export const PLAYER_FIELDS = ['name', 'email', 'password'];
 export const MAX_NAME_LENGTH = 100;

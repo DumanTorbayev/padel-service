@@ -76,7 +76,8 @@ export type ErrorCode =
   | 'INSUFFICIENT_FUNDS'
   | 'EMAIL_TAKEN'
   | 'INVALID_CREDENTIALS'
-  | 'UNAUTHORIZED';
+  | 'UNAUTHORIZED'
+  | 'CANCELLATION_TOO_LATE';
 
 export interface FieldError {
   field: string;

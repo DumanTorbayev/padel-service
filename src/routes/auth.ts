@@ -3,6 +3,7 @@ import { SESSION_COOKIE, SESSION_SECONDS } from '../constant.ts';
 import { validateNewPlayer } from '../helpers.ts';
 import { loginPlayer } from '../loginPlayer.ts';
 import { registerPlayer } from '../registerPlayer.ts';
+import { deleteSession } from '../session.ts';
 import type { ApiError, Credentials, NewPlayer } from '../types.ts';
 
 export const authRoutes = async (app: FastifyInstance) => {
@@ -55,5 +56,17 @@ export const authRoutes = async (app: FastifyInstance) => {
     });
 
     return reply.code(204).send();
+  });
+
+  app.post('/auth/logout', async (request, reply) => {
+    const token = request.cookies[SESSION_COOKIE];
+
+    if (token) {
+      await deleteSession(token); // в базе
+    }
+
+    reply.clearCookie(SESSION_COOKIE, { path: '/' }); // в браузере
+
+    return reply.code(204).send(); // куки не было: игрок и так не вошёл, это не ошибка
   });
 };

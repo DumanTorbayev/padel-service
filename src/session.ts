@@ -31,3 +31,7 @@ export const findSessionPlayerId = async (token: string | undefined) => {
 
   return rows[0]?.playerId;
 };
+
+// Завершает сессию: токен сразу перестаёт работать
+export const deleteSession = (token: string) =>
+  pool.query('DELETE FROM sessions WHERE token_hash = $1', [hashToken(token)]);
