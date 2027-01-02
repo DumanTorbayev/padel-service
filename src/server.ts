@@ -1,3 +1,4 @@
+import cookie from '@fastify/cookie';
 import type { FastifyError } from 'fastify';
 import Fastify from 'fastify';
 import { authRoutes } from './routes/auth.ts';
@@ -33,6 +34,7 @@ app.get('/health', (_request, reply) => {
   reply.send({ status: 'ok' });
 });
 
+app.register(cookie); // учит Fastify читать и ставить куки
 app.register(authRoutes);
 app.register(clubRoutes);
 app.register(bookingRoutes);

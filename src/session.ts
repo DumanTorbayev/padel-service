@@ -1,0 +1,18 @@
+import { createHash, randomBytes } from 'node:crypto';
+import { SESSION_SECONDS } from './constant.ts';
+import { pool } from './db.ts';
+
+const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
+
+// Запоминает вход игрока и возвращает токен. В базу попадает только хеш токена
+export const createSession = async (playerId: number) => {
+  const token = randomBytes(32).toString('base64url'); // base64url: байты → буквы и цифры
+
+  await pool.query(
+    `INSERT INTO sessions (token_hash, player_id, expires_at)
+     VALUES ($1, $2, now() + make_interval(secs => $3))`,
+    [hashToken(token), playerId, SESSION_SECONDS],
+  );
+
+  return token;
+};

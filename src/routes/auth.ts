@@ -1,7 +1,9 @@
 import type { FastifyInstance } from 'fastify';
+import { SESSION_COOKIE, SESSION_SECONDS } from '../constant.ts';
 import { validateNewPlayer } from '../helpers.ts';
+import { loginPlayer } from '../loginPlayer.ts';
 import { registerPlayer } from '../registerPlayer.ts';
-import type { ApiError, NewPlayer } from '../types.ts';
+import type { ApiError, Credentials, NewPlayer } from '../types.ts';
 
 export const authRoutes = async (app: FastifyInstance) => {
   app.post<{ Body: NewPlayer }>('/auth/register', async (request, reply) => {
@@ -27,5 +29,31 @@ export const authRoutes = async (app: FastifyInstance) => {
     }
 
     return reply.code(201).send({ data: player });
+  });
+
+  app.post<{ Body: Credentials }>('/auth/login', async (request, reply) => {
+    const body = request.body;
+
+    if (typeof body?.email !== 'string' || typeof body.password !== 'string') {
+      const error: ApiError = { code: 'BAD_REQUEST', message: 'email and password are required' };
+      return reply.code(400).send(error);
+    }
+
+    const token = await loginPlayer(body);
+
+    if (!token) {
+      const error: ApiError = { code: 'INVALID_CREDENTIALS', message: 'Wrong email or password' };
+      return reply.code(401).send(error);
+    }
+
+    reply.setCookie(SESSION_COOKIE, token, {
+      httpOnly: true, // JavaScript на странице не прочитает куку
+      secure: process.env.NODE_ENV === 'production', // на живом сайте только по HTTPS
+      sameSite: 'lax', // чужой сайт не отправит POST с этой кукой
+      path: '/', // для всех адресов API
+      maxAge: SESSION_SECONDS,
+    });
+
+    return reply.code(204).send();
   });
 };

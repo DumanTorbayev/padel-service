@@ -52,6 +52,9 @@ export interface NewPlayer {
   password: string;
 }
 
+// Что прислал клиент при входе
+export type Credentials = Pick<NewPlayer, 'email' | 'password'>;
+
 // Игрок в ответе API, без хеша пароля
 export interface Player {
   id: number;
@@ -72,7 +75,8 @@ export type ErrorCode =
   | 'IDEMPOTENCY_KEY_REUSED'
   | 'PLAYER_NOT_FOUND'
   | 'INSUFFICIENT_FUNDS'
-  | 'EMAIL_TAKEN';
+  | 'EMAIL_TAKEN'
+  | 'INVALID_CREDENTIALS';
 
 export interface FieldError {
   field: string;

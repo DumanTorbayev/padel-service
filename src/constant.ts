@@ -9,6 +9,8 @@ export const MAX_NAME_LENGTH = 100;
 export const MAX_EMAIL_LENGTH = 254;
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 128;
+export const SESSION_COOKIE = 'session';
+export const SESSION_SECONDS = 7 * 24 * 60 * 60; // 7 дней
 
 // Колонки брони с именами из API
 export const BOOKING_COLUMNS = `
