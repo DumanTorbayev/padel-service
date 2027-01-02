@@ -93,7 +93,8 @@ export type ErrorCode =
   | 'FORBIDDEN'
   | 'CANCELLATION_TOO_LATE'
   | 'BOOKING_STARTED'
-  | 'LATE_CANCELLATION_USED';
+  | 'LATE_CANCELLATION_USED'
+  | 'BOOKING_LIMIT_REACHED';
 
 export interface FieldError {
   field: string;

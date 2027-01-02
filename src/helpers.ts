@@ -6,6 +6,7 @@ import {
   MAX_ID,
   MAX_NAME_LENGTH,
   MAX_PASSWORD_LENGTH,
+  MAX_UPCOMING_HOURS,
   MIN_PASSWORD_LENGTH,
   OPEN_HOUR,
   PLAYER_FIELDS,
@@ -140,8 +141,16 @@ export const getCourtSlots = (courtId: number, date: string, bookings: Booking[]
 // Самое большое число, которое помещается в колонку integer
 export const isId = (id: number) => Number.isInteger(id) && id > 0 && id <= MAX_ID;
 
-// Ошибка базы → ответ клиенту. undefined: такую ошибку мы не ждали
+// Игрок хочет держать больше часов, чем разрешено
+export class BookingLimitError extends Error {}
+
+// Ошибка брони → ответ клиенту. undefined: такую ошибку мы не ждали
 export const toBookingError = (error: unknown): { status: number; body: ApiError } | undefined => {
+  if (error instanceof BookingLimitError) {
+    const message = `You can hold up to ${MAX_UPCOMING_HOURS} hours of upcoming bookings`;
+    return { status: 409, body: { code: 'BOOKING_LIMIT_REACHED', message } };
+  }
+
   if (!(error instanceof DatabaseError)) {
     return undefined;
   }
