@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { SESSION_COOKIE, SESSION_SECONDS } from '../constant.ts';
 import { validateNewPlayer } from '../helpers.ts';
+import { returnLoginAttempt, takeLoginAttempt } from '../loginLimits.ts';
 import { loginPlayer } from '../loginPlayer.ts';
 import { registerPlayer } from '../registerPlayer.ts';
 import { deleteSession } from '../session.ts';
@@ -40,12 +41,24 @@ export const authRoutes = async (app: FastifyInstance) => {
       return reply.code(400).send(error);
     }
 
+    const retryAfter = await takeLoginAttempt(request.ip, body.email);
+
+    if (retryAfter) {
+      const error: ApiError = {
+        code: 'TOO_MANY_ATTEMPTS',
+        message: 'Too many login attempts, please try again later',
+      };
+      return reply.code(429).header('Retry-After', retryAfter).send(error);
+    }
+
     const token = await loginPlayer(body);
 
     if (!token) {
       const error: ApiError = { code: 'INVALID_CREDENTIALS', message: 'Wrong email or password' };
       return reply.code(401).send(error);
     }
+
+    await returnLoginAttempt(request.ip, body.email);
 
     reply.setCookie(SESSION_COOKIE, token, {
       httpOnly: true, // JavaScript на странице не прочитает куку
